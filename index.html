@@ -1,0 +1,2376 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="theme-color" content="#1e3a8a">
+    <meta name="description" content="Personalized strength training app with automatic progression tracking">
+    <meta name="apple-mobile-web-app-capable" content="yes">
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+    <meta name="apple-mobile-web-app-title" content="Strength Trainer">
+    <meta name="mobile-web-app-capable" content="yes">
+    <link rel="manifest" href="data:application/json;base64,eyJuYW1lIjoiU3RyZW5ndGggVHJhaW5pbmcgQXBwIiwic2hvcnRfbmFtZSI6IlN0cmVuZ3RoIiwiZGVzY3JpcHRpb24iOiJQZXJzb25hbGl6ZWQgc3RyZW5ndGggdHJhaW5pbmcgd2l0aCBhdXRvbWF0aWMgcHJvZ3Jlc3Npb24iLCJzdGFydF91cmwiOiIuLyIsImRpc3BsYXkiOiJzdGFuZGFsb25lIiwiYmFja2dyb3VuZF9jb2xvciI6IiMwZjE3MmEiLCJ0aGVtZV9jb2xvciI6IiMxZTNhOGEiLCJvcmllbnRhdGlvbiI6InBvcnRyYWl0IiwiaWNvbnMiOlt7InNyYyI6ImRhdGE6aW1hZ2Uvc3ZnK3htbCwlM0NzdmcgeG1sbnM9J2h0dHA6Ly93d3cudzMub3JnLzIwMDAvc3ZnJyB2aWV3Qm94PScwIDAgMTAwIDEwMCclM0UlM0NyZWN0IHdpZHRoPScxMDAnIGhlaWdodD0nMTAwJyBmaWxsPSclMjMxZTNhOGEnLyUzRSUzQ3RleHQgeD0nNTAlMjUnIHk9JzUwJTI1JyBmb250LXNpemU9JzYwJyBmaWxsPSd3aGl0ZScgdGV4dC1hbmNob3I9J21pZGRsZScgZHk9Jy4zZW0nJTNF8J+SqiUzQy90ZXh0JTNFJTNDL3N2ZyUzRSIsInNpemVzIjoiNTEyeDUxMiIsInR5cGUiOiJpbWFnZS9zdmcreG1sIiwicHVycG9zZSI6ImFueSBtYXNrYWJsZSJ9XX0=">
+    <link rel="apple-touch-icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 180 180'%3E%3Crect width='180' height='180' fill='%231e3a8a'/%3E%3Ctext x='50%25' y='50%25' font-size='100' fill='white' text-anchor='middle' dy='.35em'%3E💪%3C/text%3E%3C/svg%3E">
+    <link rel="icon" type="image/svg+xml" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 100 100'%3E%3Crect width='100' height='100' fill='%231e3a8a'/%3E%3Ctext x='50%25' y='50%25' font-size='60' fill='white' text-anchor='middle' dy='.35em'%3E💪%3C/text%3E%3C/svg%3E">
+    <title>Strength Training App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        body {
+            background: linear-gradient(to bottom right, #0f172a, #1e3a8a, #0f172a);
+            min-height: 100vh;
+        }
+        input[type="number"], input[type="checkbox"] {
+            font-size: 16px;
+        }
+        @media (max-width: 768px) {
+            .session-grid {
+                grid-template-columns: 1fr !important;
+            }
+        }
+        .install-prompt {
+            position: fixed;
+            bottom: 20px;
+            left: 50%;
+            transform: translateX(-50%);
+            z-index: 1000;
+            animation: slideUp 0.3s ease-out;
+        }
+        @keyframes slideUp {
+            from { transform: translate(-50%, 100px); opacity: 0; }
+            to { transform: translate(-50%, 0); opacity: 1; }
+        }
+    </style>
+</head>
+<body class="text-white">
+    <!-- PWA Install Prompt -->
+    <div id="installPrompt" class="install-prompt hidden">
+        <div class="bg-blue-600 text-white px-6 py-4 rounded-lg shadow-2xl max-w-sm mx-4">
+            <div class="flex items-center gap-3 mb-3">
+                <div class="text-3xl">📱</div>
+                <div>
+                    <h3 class="font-bold">Install App</h3>
+                    <p class="text-xs opacity-90">Add to home screen for quick access</p>
+                </div>
+            </div>
+            <div class="flex gap-2">
+                <button onclick="installPWA()" class="flex-1 bg-white text-blue-600 font-semibold py-2 px-4 rounded-lg hover:bg-blue-50">
+                    Install
+                </button>
+                <button onclick="dismissInstallPrompt()" class="flex-1 bg-blue-700 text-white py-2 px-4 rounded-lg hover:bg-blue-800">
+                    Later
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <div id="app" class="p-4 md:p-8">
+        <div class="max-w-7xl mx-auto">
+            <!-- Add to Home Screen Banner -->
+            <div id="homeScreenBanner" class="mb-4 bg-gradient-to-r from-green-600 to-blue-600 rounded-lg p-3 md:p-4 border border-green-400 shadow-lg">
+                <div class="flex items-start justify-between gap-3">
+                    <div class="flex items-start gap-3 flex-1">
+                        <div class="text-2xl">📱</div>
+                        <div class="flex-1">
+                            <h3 class="font-bold text-sm md:text-base mb-1">Add to Home Screen</h3>
+                            <div class="text-xs space-y-1">
+                                <p class="opacity-90"><strong>Android Chrome:</strong></p>
+                                <ol class="list-decimal list-inside opacity-90 space-y-1">
+                                    <li>Tap menu <strong>(⋮)</strong> top right</li>
+                                    <li>Look for <strong>"Add to Home screen"</strong></li>
+                                    <li>If not there, tap <strong>"Install app"</strong></li>
+                                    <li>Or just tap the ⭐ to bookmark</li>
+                                </ol>
+                            </div>
+                        </div>
+                    </div>
+                    <button onclick="dismissHomeScreenBanner()" class="text-xs opacity-75 hover:opacity-100 px-2 py-1 hover:bg-white/10 rounded">
+                        ✕
+                    </button>
+                </div>
+            </div>
+
+            <div class="mb-6 md:mb-8">
+                <div class="flex items-center justify-between">
+                    <div>
+                        <h1 class="text-3xl md:text-5xl font-bold mb-2">
+                            Calculate your true <span class="text-blue-400">Potential</span>
+                        </h1>
+                        <p class="text-slate-300 text-xs md:text-base max-w-2xl">
+                            Enter your current lifts to generate a personalized training plan with automatic progression.
+                        </p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Data Management Panel -->
+            <div class="bg-slate-800/50 backdrop-blur rounded-xl md:rounded-2xl p-4 md:p-6 border border-slate-700 mb-6">
+                <div class="flex items-center justify-between mb-3">
+                    <div>
+                        <h2 class="text-lg md:text-xl font-bold">Data Management</h2>
+                        <p class="text-xs text-slate-400">Backup and restore your training data</p>
+                    </div>
+                </div>
+                
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-3">
+                    <button onclick="downloadBackup()" class="bg-green-600 hover:bg-green-700 rounded-lg px-4 py-3 font-semibold text-sm flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-4l-4 4m0 0l-4-4m4 4V4"></path>
+                        </svg>
+                        Download Backup
+                    </button>
+                    
+                    <button onclick="document.getElementById('restoreFile').click()" class="bg-blue-600 hover:bg-blue-700 rounded-lg px-4 py-3 font-semibold text-sm flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 16v1a3 3 0 003 3h10a3 3 0 003-3v-1m-4-8l-4-4m0 0L8 8m4-4v12"></path>
+                        </svg>
+                        Restore Backup
+                    </button>
+                    <input type="file" id="restoreFile" accept=".json" style="display: none;" onchange="restoreBackup(this)">
+                    
+                    <button onclick="shareApp()" class="bg-purple-600 hover:bg-purple-700 rounded-lg px-4 py-3 font-semibold text-sm flex items-center justify-center gap-2">
+                        <svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M8.684 13.342C8.886 12.938 9 12.482 9 12c0-.482-.114-.938-.316-1.342m0 2.684a3 3 0 110-2.684m0 2.684l6.632 3.316m-6.632-6l6.632-3.316m0 0a3 3 0 105.367-2.684 3 3 0 00-5.367 2.684zm0 9.316a3 3 0 105.368 2.684 3 3 0 00-5.368-2.684z"></path>
+                        </svg>
+                        Share App
+                    </button>
+                </div>
+                
+                <div class="mt-3 bg-blue-900/30 rounded-lg p-3 border border-blue-700">
+                    <p class="text-xs text-blue-200">
+                        💾 <strong>Tip:</strong> Download your backup regularly and save it to Google Drive, Dropbox, or email it to yourself. You can restore it on any device by opening this app and clicking "Restore Backup".
+                    </p>
+                </div>
+            </div>
+
+            <!-- Training Days Setup -->
+            <div class="bg-slate-800/50 backdrop-blur rounded-xl md:rounded-2xl p-4 md:p-6 border border-slate-700 mb-6">
+                <div class="mb-4">
+                    <h2 class="text-lg md:text-xl font-bold mb-2">⚙️ Training Setup</h2>
+                    <p class="text-xs text-slate-400">Configure your weekly training schedule</p>
+                </div>
+                
+                <div class="space-y-4">
+                    <!-- Days per week selector -->
+                    <div class="bg-slate-700/30 rounded-lg p-4">
+                        <label class="block text-sm font-semibold mb-3">How many days per week do you want to train?</label>
+                        <div class="grid grid-cols-4 gap-3">
+                            <button onclick="selectTrainingDays(1)" id="dayBtn1" class="training-day-btn bg-slate-600 hover:bg-blue-600 rounded-lg py-3 px-4 font-bold text-lg transition-colors">
+                                1
+                            </button>
+                            <button onclick="selectTrainingDays(2)" id="dayBtn2" class="training-day-btn bg-slate-600 hover:bg-blue-600 rounded-lg py-3 px-4 font-bold text-lg transition-colors">
+                                2
+                            </button>
+                            <button onclick="selectTrainingDays(3)" id="dayBtn3" class="training-day-btn bg-slate-600 hover:bg-blue-600 rounded-lg py-3 px-4 font-bold text-lg transition-colors">
+                                3
+                            </button>
+                            <button onclick="selectTrainingDays(4)" id="dayBtn4" class="training-day-btn bg-slate-600 hover:bg-blue-600 rounded-lg py-3 px-4 font-bold text-lg transition-colors">
+                                4
+                            </button>
+                        </div>
+                        <p class="text-xs text-slate-400 mt-3" id="daysPerWeekHint">Select the number of training days</p>
+                    </div>
+                    
+                    <!-- Auto-assign or manual selection -->
+                    <div id="assignmentOptions" style="display: none;">
+                        <div class="bg-blue-900/30 rounded-lg p-4 border border-blue-700">
+                            <p class="text-sm text-blue-200 mb-4">
+                                <strong>Choose how to set up your exercises:</strong>
+                            </p>
+                            <div class="grid grid-cols-1 md:grid-cols-2 gap-3">
+                                <button onclick="autoAssignExercises()" class="bg-blue-600 hover:bg-blue-700 rounded-lg px-4 py-4 font-semibold flex items-center gap-3 transition-colors">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                                    </svg>
+                                    <div class="text-left">
+                                        <div class="font-bold">Auto-Assign</div>
+                                        <div class="text-xs opacity-90">Use recommended exercise split</div>
+                                    </div>
+                                </button>
+                                
+                                <button onclick="showManualCustomizer()" class="bg-purple-600 hover:bg-purple-700 rounded-lg px-4 py-4 font-semibold flex items-center gap-3 transition-colors">
+                                    <svg class="w-6 h-6" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M11 5H6a2 2 0 00-2 2v11a2 2 0 002 2h11a2 2 0 002-2v-5m-1.414-9.414a2 2 0 112.828 2.828L11.828 15H9v-2.828l8.586-8.586z"></path>
+                                    </svg>
+                                    <div class="text-left">
+                                        <div class="font-bold">Manual Selection</div>
+                                        <div class="text-xs opacity-90">Choose exercises yourself</div>
+                                    </div>
+                                </button>
+                            </div>
+                        </div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Exercise Day Assignment -->
+            <div class="bg-slate-800/50 backdrop-blur rounded-xl md:rounded-2xl p-4 md:p-6 border border-slate-700 mb-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-lg md:text-xl font-bold">📋 Customize Training Days</h2>
+                        <p class="text-xs text-slate-400">Select which exercises to include in each training day</p>
+                    </div>
+                    <button onclick="toggleDayCustomizer()" id="toggleDayBtn" class="text-blue-400 text-sm hover:text-blue-300">
+                        Show
+                    </button>
+                </div>
+                
+                <div id="dayCustomizer" style="display: none;">
+                    <div class="mb-4 bg-blue-900/30 rounded-lg p-3 border border-blue-700">
+                        <p class="text-sm text-blue-200 mb-3">
+                            💡 <strong>Tip:</strong> First select the training focus for each day, then choose specific exercises or use "Auto-Fill Based on Day Type" to populate exercises automatically.
+                        </p>
+                        <button onclick="autoFillBasedOnDayTypes()" class="bg-green-600 hover:bg-green-700 rounded-lg px-4 py-2 text-sm font-semibold">
+                            🎯 Auto-Fill Based on Day Types
+                        </button>
+                    </div>
+                    
+                    <div class="grid grid-cols-1 md:grid-cols-2 gap-4" id="dayCustomizerContent">
+                        <!-- Day A -->
+                        <div class="bg-slate-700/30 rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="font-bold text-lg text-blue-400">Day A</h3>
+                            </div>
+                            <div class="mb-3">
+                                <label class="block text-xs font-semibold mb-1">Day Type:</label>
+                                <select id="dayTypeA" onchange="saveDayType('A', this.value)" class="w-full bg-slate-600 rounded px-3 py-2 text-sm">
+                                    <option value="fullbody">Full Body</option>
+                                    <option value="upper">Upper Body</option>
+                                    <option value="lower">Lower Body</option>
+                                    <option value="push">Push (Chest/Shoulders/Triceps)</option>
+                                    <option value="pull">Pull (Back/Biceps)</option>
+                                    <option value="legs">Legs</option>
+                                    <option value="power">Power/Explosive</option>
+                                </select>
+                            </div>
+                            <div class="space-y-2" id="dayAExercises"></div>
+                        </div>
+                        
+                        <!-- Day B -->
+                        <div class="bg-slate-700/30 rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="font-bold text-lg text-green-400">Day B</h3>
+                            </div>
+                            <div class="mb-3">
+                                <label class="block text-xs font-semibold mb-1">Day Type:</label>
+                                <select id="dayTypeB" onchange="saveDayType('B', this.value)" class="w-full bg-slate-600 rounded px-3 py-2 text-sm">
+                                    <option value="fullbody">Full Body</option>
+                                    <option value="upper">Upper Body</option>
+                                    <option value="lower">Lower Body</option>
+                                    <option value="push">Push (Chest/Shoulders/Triceps)</option>
+                                    <option value="pull">Pull (Back/Biceps)</option>
+                                    <option value="legs">Legs</option>
+                                    <option value="power">Power/Explosive</option>
+                                </select>
+                            </div>
+                            <div class="space-y-2" id="dayBExercises"></div>
+                        </div>
+                        
+                        <!-- Day C -->
+                        <div class="bg-slate-700/30 rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="font-bold text-lg text-purple-400">Day C</h3>
+                            </div>
+                            <div class="mb-3">
+                                <label class="block text-xs font-semibold mb-1">Day Type:</label>
+                                <select id="dayTypeC" onchange="saveDayType('C', this.value)" class="w-full bg-slate-600 rounded px-3 py-2 text-sm">
+                                    <option value="fullbody">Full Body</option>
+                                    <option value="upper">Upper Body</option>
+                                    <option value="lower">Lower Body</option>
+                                    <option value="push">Push (Chest/Shoulders/Triceps)</option>
+                                    <option value="pull">Pull (Back/Biceps)</option>
+                                    <option value="legs">Legs</option>
+                                    <option value="power">Power/Explosive</option>
+                                </select>
+                            </div>
+                            <div class="space-y-2" id="dayCExercises"></div>
+                        </div>
+                        
+                        <!-- Day D -->
+                        <div class="bg-slate-700/30 rounded-lg p-4">
+                            <div class="flex items-center justify-between mb-3">
+                                <h3 class="font-bold text-lg text-orange-400">Day D</h3>
+                            </div>
+                            <div class="mb-3">
+                                <label class="block text-xs font-semibold mb-1">Day Type:</label>
+                                <select id="dayTypeD" onchange="saveDayType('D', this.value)" class="w-full bg-slate-600 rounded px-3 py-2 text-sm">
+                                    <option value="fullbody">Full Body</option>
+                                    <option value="upper">Upper Body</option>
+                                    <option value="lower">Lower Body</option>
+                                    <option value="push">Push (Chest/Shoulders/Triceps)</option>
+                                    <option value="pull">Pull (Back/Biceps)</option>
+                                    <option value="legs">Legs</option>
+                                    <option value="power">Power/Explosive</option>
+                                </select>
+                            </div>
+                            <div class="space-y-2" id="dayDExercises"></div>
+                        </div>
+                    </div>
+                    
+                    <div class="mt-4 flex gap-3">
+                        <button onclick="saveDayAssignments()" class="flex-1 bg-green-600 hover:bg-green-700 rounded-lg px-4 py-3 font-semibold text-sm">
+                            💾 Save Day Assignments
+                        </button>
+                        <button onclick="resetDayAssignments()" class="bg-slate-600 hover:bg-slate-700 rounded-lg px-4 py-3 font-semibold text-sm">
+                            Reset to Default
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Quick Entry Form -->
+            <div class="bg-slate-800/50 backdrop-blur rounded-xl md:rounded-2xl p-4 md:p-6 border border-slate-700 mb-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-lg md:text-xl font-bold">Quick Entry Form</h2>
+                        <p class="text-xs text-slate-400">Enter your current working weights and reps</p>
+                    </div>
+                    <button onclick="toggleQuickEntry()" id="toggleBtn" class="text-blue-400 text-sm hover:text-blue-300">
+                        Show
+                    </button>
+                </div>
+                
+                <div id="quickEntryForm" style="display: none;">
+                    <div class="mb-4 bg-blue-900/30 rounded-lg p-3 border border-blue-700">
+                        <div class="flex items-start justify-between gap-3 flex-wrap">
+                            <div class="flex-1">
+                                <p class="text-sm text-blue-200 mb-3">
+                                    💡 <strong>Tip:</strong> Enter the weight and reps you can currently perform with good form. The app will calculate your 1RM and create your training plan.
+                                </p>
+                            </div>
+                            <div class="flex gap-2">
+                                <button onclick="loadSampleData()" class="bg-purple-600 hover:bg-purple-700 rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap flex items-center gap-2">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path>
+                                    </svg>
+                                    Sample Data
+                                </button>
+                                <button onclick="fillQuickEntryWithDummyData()" class="bg-orange-600 hover:bg-orange-700 rounded-lg px-4 py-2 text-xs font-semibold whitespace-nowrap flex items-center gap-2">
+                                    <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M7 8h10M7 12h4m1 8l-4-4H5a2 2 0 01-2-2V6a2 2 0 012-2h14a2 2 0 012 2v8a2 2 0 01-2 2h-3l-4 4z"></path>
+                                    </svg>
+                                    Test Data
+                                </button>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-3">
+                            <div>
+                                <label class="block text-xs font-semibold mb-1">Your Bodyweight (kg)</label>
+                                <input type="number" 
+                                       id="userBodyweight" 
+                                       placeholder="e.g., 85" 
+                                       value=""
+                                       step="0.5"
+                                       class="w-full bg-slate-600 rounded px-3 py-2 text-sm">
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold mb-1">Formula</label>
+                                <select id="formulaSelect" onchange="updateFormula(this.value)" class="w-full bg-slate-600 rounded px-3 py-2 text-sm">
+                                    <option value="epley">Epley</option>
+                                    <option value="lombardi">Lombardi</option>
+                                </select>
+                            </div>
+                        </div>
+                        <div class="grid grid-cols-1 sm:grid-cols-2 gap-3">
+                            <div>
+                                <label class="block text-xs font-semibold mb-1">Goal Level</label>
+                                <select id="strengthLevel" class="w-full bg-slate-600 rounded px-3 py-2 text-sm">
+                                    <option value="beginner">Beginner (6-12 months)</option>
+                                    <option value="intermediate" selected>Intermediate (1-3 years)</option>
+                                    <option value="advanced">Advanced/Pro (3+ years)</option>
+                                </select>
+                            </div>
+                            <div>
+                                <label class="block text-xs font-semibold mb-1">Training Style</label>
+                                <select id="trainingStyle" onchange="updateTrainingStyleInfo()" class="w-full bg-slate-600 rounded px-3 py-2 text-sm">
+                                    <option value="power">Power/Explosiveness</option>
+                                    <option value="strength" selected>Maximum Strength</option>
+                                    <option value="hypertrophy">Muscle Building</option>
+                                    <option value="endurance">Muscular Endurance</option>
+                                </select>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div id="trainingStyleInfo" class="mb-3 bg-slate-700/50 rounded-lg p-3 border-l-4 border-blue-500">
+                        <div class="flex items-start gap-2">
+                            <svg class="w-5 h-5 text-blue-400 mt-0.5" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                                <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 16h-1v-4h-1m1-4h.01M21 12a9 9 0 11-18 0 9 9 0 0118 0z"></path>
+                            </svg>
+                            <div class="flex-1">
+                                <h3 class="text-sm font-semibold mb-1" id="styleLabel">Maximum Strength</h3>
+                                <p class="text-xs text-slate-300 mb-1" id="styleDescription">4-6 reps, 80-90% 1RM, 2-4 min rest</p>
+                                <p class="text-xs text-blue-300" id="styleFocus">Building maximum strength</p>
+                            </div>
+                        </div>
+                    </div>
+
+                    <div class="mb-3 bg-slate-700/50 rounded-lg p-3">
+                        <h3 class="text-sm font-semibold mb-2">📊 Strength Level Descriptions:</h3>
+                        <div class="space-y-1 text-xs text-slate-300">
+                            <p><strong class="text-green-400">Beginner:</strong> 6-12 months training. Building foundation and technique.</p>
+                            <p><strong class="text-blue-400">Intermediate:</strong> 1-3 years training. Solid base, working towards fighter standards.</p>
+                            <p><strong class="text-orange-400">Advanced/Pro:</strong> 3+ years training. Elite athlete/fighter level strength.</p>
+                        </div>
+                    </div>
+
+                    <div class="space-y-3 mb-4" id="quickEntryFields"></div>
+                    
+                    <button onclick="generateTrainingPlan()" class="w-full bg-blue-600 hover:bg-blue-700 active:bg-blue-800 rounded-lg px-4 py-3 font-semibold touch-manipulation">
+                        Generate Training Plan
+                    </button>
+                </div>
+            </div>
+
+            <!-- Training Week Progress -->
+            <div class="bg-slate-800/50 backdrop-blur rounded-xl md:rounded-2xl p-4 md:p-6 border border-slate-700 mb-6">
+                <div class="flex items-center justify-between mb-4">
+                    <div>
+                        <h2 class="text-lg md:text-xl font-bold">Training Progress</h2>
+                        <p class="text-sm text-slate-400">Week <span id="weekNumber">1</span> - <span id="weekStatus">Building Phase</span></p>
+                    </div>
+                </div>
+
+                <div class="grid grid-cols-3 gap-2">
+                    <div class="bg-slate-700/50 rounded-lg p-3 text-center">
+                        <div class="text-2xl font-bold text-blue-400" id="strengthDaysCompleted">0</div>
+                        <div class="text-xs text-slate-400">Strength Days</div>
+                    </div>
+                    <div class="bg-slate-700/50 rounded-lg p-3 text-center">
+                        <div class="text-2xl font-bold text-orange-400" id="powerDaysCompleted">0</div>
+                        <div class="text-xs text-slate-400">Power Days</div>
+                    </div>
+                    <div class="bg-slate-700/50 rounded-lg p-3 text-center">
+                        <div class="text-2xl font-bold text-green-400" id="weekProgress">0%</div>
+                        <div class="text-xs text-slate-400">Week Complete</div>
+                    </div>
+                </div>
+
+                <div class="mt-4 flex gap-2">
+                    <button onclick="startDeload()" class="flex-1 bg-orange-600 hover:bg-orange-700 rounded px-3 py-2 text-xs">
+                        Start Deload Week
+                    </button>
+                    <button onclick="resetWeek()" class="flex-1 bg-slate-600 hover:bg-slate-700 rounded px-3 py-2 text-xs">
+                        Reset Progress
+                    </button>
+                </div>
+            </div>
+
+            <!-- Progress Visualization -->
+            <div class="bg-slate-800/50 backdrop-blur rounded-xl md:rounded-2xl p-4 md:p-6 border border-slate-700 mb-6" id="progressChart" style="display: none;">
+                <div class="flex items-center justify-between mb-4">
+                    <h2 class="text-lg md:text-xl font-bold">Strength Progress Tracker</h2>
+                    <button onclick="toggleProgressView()" id="progressViewBtn" class="text-blue-400 text-sm hover:text-blue-300">
+                        Show Graph
+                    </button>
+                </div>
+                
+                <!-- Current Status Bars -->
+                <div id="statusBars" class="space-y-3 mb-4">
+                    <p class="text-xs text-slate-400 mb-3">Current 1RM vs Fighter Standards</p>
+                    <div id="chartContainer"></div>
+                </div>
+                
+                <!-- Progress Graph Over Time -->
+                <div id="progressGraph" style="display: none;">
+                    <div class="mb-4">
+                        <label class="block text-sm font-semibold mb-2">Select Exercise to Track:</label>
+                        <select id="exerciseSelector" onchange="updateProgressGraph()" class="w-full bg-slate-600 rounded px-3 py-2 text-sm">
+                            <option value="">-- Select Exercise --</option>
+                        </select>
+                    </div>
+                    
+                    <div id="graphDisplay" class="bg-slate-700/50 rounded-lg p-4" style="display: none;">
+                        <div class="flex justify-between items-center mb-3">
+                            <h3 class="font-semibold text-sm" id="graphTitle">Progress Over Time</h3>
+                            <button onclick="exportProgress()" class="text-xs bg-blue-600 hover:bg-blue-700 rounded px-2 py-1">
+                                Export Data
+                            </button>
+                        </div>
+                        <div id="graphCanvas" class="relative" style="height: 250px;">
+                            <!-- Graph will be drawn here -->
+                        </div>
+                        <div class="mt-3 text-xs text-slate-400 text-center" id="graphStats"></div>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Personalized Training Plan -->
+            <div class="mb-4 md:mb-6">
+                <div class="flex items-center gap-2 mb-3 md:mb-4">
+                    <svg class="w-5 h-5 md:w-6 md:h-6 text-blue-400" fill="none" stroke="currentColor" viewBox="0 0 24 24">
+                        <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 5H7a2 2 0 00-2 2v12a2 2 0 002 2h10a2 2 0 002-2V7a2 2 0 00-2-2h-2M9 5a2 2 0 002 2h2a2 2 0 002-2M9 5a2 2 0 012-2h2a2 2 0 012 2"></path>
+                    </svg>
+                    <h2 class="text-xl md:text-2xl font-bold">Personalized Training Plan</h2>
+                </div>
+                <p class="text-xs text-slate-400" id="planStatus">Generate your plan using the Quick Entry Form above</p>
+            </div>
+
+            <div class="session-grid grid gap-4 md:gap-6" id="sessions" style="grid-template-columns: repeat(auto-fit, minmax(280px, 1fr));"></div>
+        </div>
+    </div>
+
+    <script>
+        const exercises = [
+            { name: 'Squat', sets: 4, reps: 5, session: 'strength1', type: 'compound-lower', progression: 5, bodyweight: false, 
+              targets: { beginner: 1.25, intermediate: 1.75, advanced: 2.5 } },
+            { name: 'Bench Press', sets: 4, reps: 6, session: 'strength1', type: 'compound-upper', progression: 2.5, bodyweight: false,
+              targets: { beginner: 1.0, intermediate: 1.3, advanced: 2.0 } },
+            { name: 'Barbell Row', sets: 4, reps: 6, session: 'strength1', type: 'compound-upper', progression: 2.5, bodyweight: false,
+              targets: { beginner: 0.9, intermediate: 1.2, advanced: 1.6 } },
+            { name: 'Lunges', sets: 3, reps: 10, session: 'strength1', type: 'accessory-lower', progression: 2.5, bodyweight: false,
+              targets: { beginner: 0.75, intermediate: 1.0, advanced: 1.4 } },
+            { name: 'Trapbar Deadlift', sets: 4, reps: 5, session: 'strength2', type: 'compound-lower', progression: 5, bodyweight: false,
+              targets: { beginner: 1.5, intermediate: 2.0, advanced: 3.0 } },
+            { name: 'Military Press', sets: 4, reps: 6, session: 'strength2', type: 'compound-upper', progression: 2.5, bodyweight: false,
+              targets: { beginner: 0.65, intermediate: 0.85, advanced: 1.2 } },
+            { name: 'Pullups (Weighted)', sets: 3, reps: 8, session: 'strength2', type: 'compound-upper', progression: 1.25, bodyweight: false,
+              targets: { beginner: 0.25, intermediate: 0.5, advanced: 0.85 } },
+            { name: 'RDL (Rings)', sets: 3, reps: 8, session: 'strength2', type: 'accessory-lower', progression: 2.5, bodyweight: false,
+              targets: { beginner: 1.0, intermediate: 1.4, advanced: 1.9 } },
+            { name: 'Box Jumps', sets: 4, reps: 6, session: 'power', type: 'power', progression: 0, bodyweight: true,
+              targets: { beginner: 0, intermediate: 0, advanced: 0 } },
+            { name: 'Power Clean', sets: 5, reps: 3, session: 'power', type: 'power', progression: 2.5, bodyweight: false,
+              targets: { beginner: 0.75, intermediate: 1.0, advanced: 1.4 } },
+            { name: 'Medicine Ball Slams', sets: 3, reps: 10, session: 'power', type: 'power', progression: 1, bodyweight: false,
+              targets: { beginner: 0.15, intermediate: 0.25, advanced: 0.4 } },
+            { name: 'Broad Jumps', sets: 4, reps: 5, session: 'power', type: 'power', progression: 0, bodyweight: true,
+              targets: { beginner: 0, intermediate: 0, advanced: 0 } },
+            { name: 'Plyometric Push-ups', sets: 3, reps: 8, session: 'power', type: 'power', progression: 0, bodyweight: true,
+              targets: { beginner: 0, intermediate: 0, advanced: 0 } },
+            { name: 'Barbell High Pull', sets: 4, reps: 5, session: 'power', type: 'power', progression: 2.5, bodyweight: false,
+              targets: { beginner: 0.6, intermediate: 0.85, advanced: 1.2 } },
+            { name: 'Zercher Squat', sets: 4, reps: 5, session: 'strength1', type: 'compound-lower', progression: 5, bodyweight: false,
+              targets: { beginner: 1.0, intermediate: 1.4, advanced: 2.0 } },
+            { name: 'Pendlay Row', sets: 4, reps: 6, session: 'strength1', type: 'compound-upper', progression: 2.5, bodyweight: false,
+              targets: { beginner: 0.85, intermediate: 1.15, advanced: 1.5 } },
+            { name: 'KB Swing', sets: 4, reps: 15, session: 'power', type: 'power', progression: 2, bodyweight: false,
+              targets: { beginner: 0.3, intermediate: 0.5, advanced: 0.8 } },
+            { name: 'KB Snatch', sets: 4, reps: 8, session: 'power', type: 'power', progression: 2, bodyweight: false,
+              targets: { beginner: 0.2, intermediate: 0.35, advanced: 0.55 } },
+            { name: 'Hyperextension', sets: 3, reps: 12, session: 'strength2', type: 'accessory-lower', progression: 2.5, bodyweight: false,
+              targets: { beginner: 0.2, intermediate: 0.4, advanced: 0.6 } },
+            { name: 'Hip Thrust', sets: 4, reps: 8, session: 'strength2', type: 'accessory-lower', progression: 5, bodyweight: false,
+              targets: { beginner: 1.2, intermediate: 1.6, advanced: 2.2 } },
+            { name: 'Ab Wheel', sets: 3, reps: 10, session: 'strength1', type: 'accessory-core', progression: 0, bodyweight: true,
+              targets: { beginner: 0, intermediate: 0, advanced: 0 } },
+            { name: 'Weighted Situp', sets: 3, reps: 15, session: 'strength2', type: 'accessory-core', progression: 2.5, bodyweight: false,
+              targets: { beginner: 0.1, intermediate: 0.2, advanced: 0.35 } },
+            { name: 'Hanging Leg Raise', sets: 3, reps: 10, session: 'strength1', type: 'accessory-core', progression: 0, bodyweight: true,
+              targets: { beginner: 0, intermediate: 0, advanced: 0 } },
+            { name: 'Upright Row', sets: 3, reps: 10, session: 'strength1', type: 'accessory-upper', progression: 2.5, bodyweight: false,
+              targets: { beginner: 0.4, intermediate: 0.55, advanced: 0.75 } },
+            { name: 'Shrugs', sets: 3, reps: 12, session: 'strength2', type: 'accessory-upper', progression: 5, bodyweight: false,
+              targets: { beginner: 0.8, intermediate: 1.1, advanced: 1.5 } },
+            { name: 'DB Lateral Raise', sets: 3, reps: 12, session: 'strength1', type: 'accessory-upper', progression: 1.25, bodyweight: false,
+              targets: { beginner: 0.08, intermediate: 0.12, advanced: 0.18 } },
+        ];
+
+        const warmups = {
+            strength1: [
+                { name: 'Joint Rotations', duration: '2 min', description: 'Neck, shoulders, hips, knees, ankles' },
+                { name: 'Dynamic Stretching', duration: '3 min', description: 'Leg swings, arm circles, torso twists' },
+                { name: 'Goblet Squat', sets: 2, reps: 10, description: 'Light weight, focus on depth' },
+                { name: 'Push-ups', sets: 2, reps: 10, description: 'Warm up chest and shoulders' },
+                { name: 'Band Pull-aparts', sets: 2, reps: 15, description: 'Activate upper back' }
+            ],
+            strength2: [
+                { name: 'Joint Rotations', duration: '2 min', description: 'Full body mobility' },
+                { name: 'Jump Rope', duration: '3 min', description: 'Light cardio warmup' },
+                { name: 'Bodyweight Deadlift', sets: 2, reps: 10, description: 'Hip hinge pattern' },
+                { name: 'Pike Push-ups', sets: 2, reps: 8, description: 'Shoulder activation' },
+                { name: 'Band Rows', sets: 2, reps: 15, description: 'Back activation' }
+            ],
+            power: [
+                { name: 'Light Jog', duration: '3 min', description: 'Increase heart rate' },
+                { name: 'Dynamic Stretching', duration: '3 min', description: 'Focus on explosive movements' },
+                { name: 'Jumping Jacks', sets: 2, reps: 20, description: 'Full body activation' },
+                { name: 'Burpees', sets: 2, reps: 5, description: 'Explosive warmup' },
+                { name: 'High Knees', duration: '30 sec', description: 'Fast footwork' }
+            ]
+        };
+
+        const finishers = {
+            strength1: [
+                { name: 'Plank', sets: 3, duration: '45 sec', category: 'core' },
+                { name: 'Dead Bug', sets: 3, reps: 10, category: 'core' },
+                { name: 'Farmer Carry', sets: 3, duration: '30 sec', category: 'grip' },
+                { name: 'Neck Flexion/Extension', sets: 3, reps: 12, category: 'neck' }
+            ],
+            strength2: [
+                { name: 'Hanging Knee Raises', sets: 3, reps: 12, category: 'core' },
+                { name: 'Russian Twists', sets: 3, reps: 20, category: 'core' },
+                { name: 'Plate Pinch Hold', sets: 3, duration: '30 sec', category: 'grip' },
+                { name: 'Neck Bridges', sets: 3, duration: '20 sec', category: 'neck' }
+            ],
+            power: [
+                { name: 'Mountain Climbers', sets: 3, duration: '30 sec', category: 'core' },
+                { name: 'Side Plank', sets: 3, duration: '30 sec', category: 'core' },
+                { name: 'Wrist Curls', sets: 3, reps: 15, category: 'grip' },
+                { name: 'Neck Isometric Holds', sets: 3, duration: '15 sec', category: 'neck' }
+            ]
+        };
+        
+        // Map days to finishers (for when we have multiple days using same session type)
+        const dayFinishers = {
+            A: 'strength1',
+            B: 'strength2', 
+            C: 'power',
+            D: 'power'  // Same as C for now, but can be customized
+        };
+        
+        // Conditioning work for each day
+        const conditioning = {
+            A: [
+                { name: 'Zone 2 Cardio', duration: '20-30 min', type: 'steady', description: 'Low intensity (conversational pace) - bike, row, or jog' },
+                { name: 'Sled Push/Pull', sets: '4-6', distance: '20m', type: 'loaded', description: 'Moderate weight, focus on steady pace' }
+            ],
+            B: [
+                { name: 'Interval Training', description: 'HIIT format', type: 'intervals', rounds: '8-10', work: '30 sec', rest: '30 sec', exercises: 'Bike sprints, burpees, or battle ropes' },
+                { name: 'Prowler Pushes', sets: '5', distance: '30m', type: 'loaded', description: 'Heavy, short distance for power endurance' }
+            ],
+            C: [
+                { name: 'Assault Bike', description: 'Aerobic power intervals', type: 'intervals', rounds: '5', work: '60 sec', rest: '90 sec', intensity: 'Hard effort' },
+                { name: 'Jump Rope', duration: '10-15 min', type: 'steady', description: 'Mix of single unders and double unders' }
+            ],
+            D: [
+                { name: 'Zone 2 Recovery', duration: '25-35 min', type: 'steady', description: 'Very easy pace - promote recovery (walk, swim, easy bike)' },
+                { name: 'Tempo Intervals', description: 'Threshold work', type: 'intervals', rounds: '5', work: '3 min', rest: '2 min', intensity: 'Comfortably hard' }
+            ]
+        };
+
+        let formula = 'epley';
+        let userBodyweight = 0;
+        let strengthLevel = 'intermediate'; // beginner, intermediate, advanced
+        let trainingStyle = 'strength'; // power, strength, hypertrophy, endurance
+        let maxLifts = {}; // Original entry from Quick Entry Form
+        let trainingPlan = {}; // Calculated training weights
+        let sessionCompletions = {}; // Track checkmarks per session
+        let trainingWeek = 1;
+        let weekCompletions = {};
+        let progressHistory = {}; // Track progress over time
+
+        // Default day assignments
+        const defaultDayAssignments = {
+            A: ['Squat', 'Bench Press', 'Barbell Row', 'Lunges'],
+            B: ['Trapbar Deadlift', 'Military Press', 'Pullups (Weighted)', 'RDL (Rings)'],
+            C: ['Box Jumps', 'Power Clean', 'Medicine Ball Slams'],
+            D: ['Broad Jumps', 'Plyometric Push-ups']
+        };
+        
+        let dayAssignments = {};
+        let selectedTrainingDays = 4; // Default to 4 days
+        let dayTypes = { A: 'fullbody', B: 'fullbody', C: 'power', D: 'power' }; // Default day types
+
+        // Load data
+        try {
+            userBodyweight = parseFloat(localStorage.getItem('userBodyweight') || '0');
+            strengthLevel = localStorage.getItem('strengthLevel') || 'intermediate';
+            trainingStyle = localStorage.getItem('trainingStyle') || 'strength';
+            maxLifts = JSON.parse(localStorage.getItem('maxLifts') || '{}');
+            trainingPlan = JSON.parse(localStorage.getItem('trainingPlan') || '{}');
+            sessionCompletions = JSON.parse(localStorage.getItem('sessionCompletions') || '{}');
+            trainingWeek = parseInt(localStorage.getItem('trainingWeek') || '1');
+            weekCompletions = JSON.parse(localStorage.getItem('weekCompletions') || '{}');
+            progressHistory = JSON.parse(localStorage.getItem('progressHistory') || '{}');
+            selectedTrainingDays = parseInt(localStorage.getItem('selectedTrainingDays') || '4');
+            dayTypes = JSON.parse(localStorage.getItem('dayTypes') || '{"A":"fullbody","B":"fullbody","C":"power","D":"power"}');
+            
+            // Load or initialize day assignments
+            const savedAssignments = localStorage.getItem('dayAssignments');
+            if (savedAssignments) {
+                dayAssignments = JSON.parse(savedAssignments);
+            } else {
+                // First time - use defaults and save them
+                dayAssignments = JSON.parse(JSON.stringify(defaultDayAssignments));
+                localStorage.setItem('dayAssignments', JSON.stringify(dayAssignments));
+            }
+            
+            console.log('Loaded day assignments:', JSON.stringify(dayAssignments, null, 2));
+        } catch (e) {
+            console.error('Error loading data:', e);
+            dayAssignments = JSON.parse(JSON.stringify(defaultDayAssignments));
+            localStorage.setItem('dayAssignments', JSON.stringify(dayAssignments));
+        }
+
+        // Training style configurations
+        const trainingStyles = {
+            power: {
+                label: 'Power/Explosiveness',
+                description: '1-5 reps, 85-100% 1RM, 3-5 min rest',
+                intensity: 0.90, // 90% of 1RM
+                setsMultiplier: 1.2,
+                repsRange: { min: 1, max: 5 },
+                restTime: '3-5 min',
+                focus: 'Maximum force production and speed'
+            },
+            strength: {
+                label: 'Maximum Strength',
+                description: '4-6 reps, 80-90% 1RM, 2-4 min rest',
+                intensity: 0.85, // 85% of 1RM
+                setsMultiplier: 1.0,
+                repsRange: { min: 4, max: 6 },
+                restTime: '2-4 min',
+                focus: 'Building maximum strength'
+            },
+            hypertrophy: {
+                label: 'Muscle Building',
+                description: '8-12 reps, 65-80% 1RM, 1-2 min rest',
+                intensity: 0.70, // 70% of 1RM
+                setsMultiplier: 1.3,
+                repsRange: { min: 8, max: 12 },
+                restTime: '1-2 min',
+                focus: 'Maximum muscle growth'
+            },
+            endurance: {
+                label: 'Muscular Endurance',
+                description: '15-20 reps, 50-65% 1RM, 30-60 sec rest',
+                intensity: 0.55, // 55% of 1RM
+                setsMultiplier: 1.0,
+                repsRange: { min: 15, max: 20 },
+                restTime: '30-60 sec',
+                focus: 'Stamina and work capacity'
+            }
+        };
+
+        function calculate1RM(weight, reps) {
+            if (formula === 'epley') {
+                return weight * (1 + reps / 30);
+            } else {
+                return (100 * weight) / (101.3 - 2.67123 * reps);
+            }
+        }
+
+        function calculateTrainingWeight(orm) {
+            const styleConfig = trainingStyles[trainingStyle];
+            return orm * styleConfig.intensity;
+        }
+
+        function getTrainingSetReps(baseSets, baseReps) {
+            const styleConfig = trainingStyles[trainingStyle];
+            const sets = Math.round(baseSets * styleConfig.setsMultiplier);
+            const reps = Math.round((styleConfig.repsRange.min + styleConfig.repsRange.max) / 2);
+            return { sets: sets, reps: reps };
+        }
+
+        function updateFormula(newFormula) {
+            formula = newFormula;
+            if (Object.keys(trainingPlan).length > 0) {
+                generateTrainingPlan();
+            }
+        }
+
+        function isDeloadWeek() {
+            return trainingWeek % 4 === 0;
+        }
+
+        function getWeekStatus() {
+            if (isDeloadWeek()) {
+                return 'Deload Week - Recovery';
+            } else if (trainingWeek % 4 === 3) {
+                return 'Peak Week - Heavy';
+            } else {
+                return 'Building Phase';
+            }
+        }
+
+        function updateWeekDisplay() {
+            document.getElementById('weekNumber').textContent = trainingWeek;
+            document.getElementById('weekStatus').textContent = getWeekStatus();
+            
+            const currentWeekKey = 'week-' + trainingWeek;
+            const weekData = weekCompletions[currentWeekKey] || { strength: 0, power: 0 };
+            document.getElementById('strengthDaysCompleted').textContent = weekData.strength || 0;
+            document.getElementById('powerDaysCompleted').textContent = weekData.power || 0;
+            
+            const totalSessions = 3;
+            const completedSessions = (weekData.strength || 0) + (weekData.power || 0);
+            const progressPercent = Math.round((completedSessions / totalSessions) * 100);
+            document.getElementById('weekProgress').textContent = progressPercent + '%';
+        }
+
+        function toggleQuickEntry() {
+            const form = document.getElementById('quickEntryForm');
+            const btn = document.getElementById('toggleBtn');
+            if (form.style.display === 'none') {
+                form.style.display = 'block';
+                btn.textContent = 'Hide';
+                renderQuickEntryForm();
+            } else {
+                form.style.display = 'none';
+                btn.textContent = 'Show';
+            }
+        }
+
+        function loadSampleData() {
+            // First, make sure the Quick Entry Form is visible and rendered
+            const form = document.getElementById('quickEntryForm');
+            if (form.style.display === 'none') {
+                toggleQuickEntry();
+                // Wait for form to render
+                setTimeout(function() {
+                    fillSampleDataFields();
+                }, 100);
+            } else {
+                fillSampleDataFields();
+            }
+        }
+        
+        function fillSampleDataFields() {
+            // Sample beginner data - realistic weights based on bodyweight
+            // Using 75kg bodyweight as reference
+            const bodyweight = 75;
+            
+            // Set bodyweight and settings
+            document.getElementById('userBodyweight').value = bodyweight;
+            document.getElementById('strengthLevel').value = 'beginner';
+            document.getElementById('trainingStyle').value = 'strength';
+            updateTrainingStyleInfo();
+            
+            // REALISTIC BEGINNER WEIGHTS (6-12 months training)
+            // Based on bodyweight multipliers for a 75kg person
+            const beginnerWeights = {
+                // Lower body compounds (stronger movements)
+                'Squat': { weight: 60, reps: 5 },                    // 0.8 x BW
+                'Trapbar Deadlift': { weight: 85, reps: 5 },        // 1.1 x BW
+                'Zercher Squat': { weight: 50, reps: 5 },           // 0.65 x BW
+                
+                // Upper body compounds
+                'Bench Press': { weight: 50, reps: 6 },             // 0.65 x BW
+                'Military Press': { weight: 30, reps: 6 },          // 0.4 x BW
+                'Barbell Row': { weight: 45, reps: 6 },             // 0.6 x BW
+                'Pendlay Row': { weight: 45, reps: 6 },             // 0.6 x BW
+                'Pullups (Weighted)': { weight: 0, reps: 5 },       // Bodyweight only for beginners
+                
+                // Lower body accessories
+                'Lunges': { weight: 30, reps: 8 },                  // 0.4 x BW total (15kg per hand)
+                'RDL (Rings)': { weight: 40, reps: 8 },             // 0.5 x BW
+                'Hip Thrust': { weight: 70, reps: 8 },              // 0.9 x BW
+                'Hyperextension': { weight: 10, reps: 12 },         // Light plate
+                
+                // Power/Olympic lifts (lighter - technique focus)
+                'Power Clean': { weight: 35, reps: 3 },             // 0.45 x BW
+                'Barbell High Pull': { weight: 40, reps: 5 },       // 0.5 x BW
+                
+                // Kettlebell work
+                'KB Swing': { weight: 20, reps: 15 },               // 20-24kg standard for men
+                'KB Snatch': { weight: 16, reps: 8 },               // 16kg standard KB
+                
+                // Medicine ball
+                'Medicine Ball Slams': { weight: 8, reps: 10 },     // 8-10kg ball
+                
+                // Core work
+                'Weighted Situp': { weight: 10, reps: 15 },         // 10kg plate
+                'Ab Wheel': { weight: 0, reps: 10 },                // Bodyweight
+                'Hanging Leg Raise': { weight: 0, reps: 10 },       // Bodyweight
+                
+                // Upper body accessories
+                'Upright Row': { weight: 25, reps: 10 },            // 0.33 x BW
+                'Shrugs': { weight: 50, reps: 12 },                 // 0.65 x BW
+                'DB Lateral Raise': { weight: 6, reps: 12 }         // 6kg per dumbbell (light for shoulders)
+            };
+            
+            // Fill in ALL exercise fields
+            exercises.forEach(function(ex) {
+                const weightInput = document.getElementById('weight-' + ex.name.replace(/ /g, '-'));
+                const repsInput = document.getElementById('reps-' + ex.name.replace(/ /g, '-'));
+                
+                if (weightInput && repsInput) {
+                    let weight = 40;
+                    let reps = ex.reps || 6;
+                    
+                    // Use predefined weights if available
+                    if (beginnerWeights[ex.name]) {
+                        weight = beginnerWeights[ex.name].weight;
+                        reps = beginnerWeights[ex.name].reps;
+                    } else if (!ex.bodyweight) {
+                        // Fallback for any unlisted exercises - realistic defaults
+                        if (ex.type === 'compound-lower') {
+                            weight = Math.round(bodyweight * 0.7); // ~50kg
+                            reps = 5;
+                        } else if (ex.type === 'compound-upper') {
+                            weight = Math.round(bodyweight * 0.5); // ~35kg
+                            reps = 6;
+                        } else if (ex.type === 'accessory-lower') {
+                            weight = Math.round(bodyweight * 0.4); // ~30kg
+                            reps = 10;
+                        } else if (ex.type === 'accessory-upper') {
+                            weight = Math.round(bodyweight * 0.3); // ~22kg
+                            reps = 10;
+                        } else if (ex.type === 'power') {
+                            weight = Math.round(bodyweight * 0.4); // ~30kg
+                            reps = 5;
+                        } else if (ex.type === 'accessory-core') {
+                            weight = 10; // Standard plate
+                            reps = 12;
+                        } else {
+                            weight = Math.round(bodyweight * 0.5); // ~35kg
+                            reps = 6;
+                        }
+                    } else {
+                        // Bodyweight exercises
+                        weight = 0;
+                        reps = ex.reps || 10;
+                    }
+                    
+                    weightInput.value = weight;
+                    repsInput.value = reps;
+                }
+            });
+            
+            const exerciseCount = exercises.filter(e => !e.bodyweight).length + exercises.filter(e => e.bodyweight).length;
+            alert('✓ Realistic beginner data loaded!\n\n👤 Bodyweight: ' + bodyweight + 'kg\n📊 Level: Beginner (6-12 months)\n💪 Training: Strength Focus\n\n✓ ALL ' + exerciseCount + ' exercises filled with realistic weights!\n\nWeights based on proven strength standards.\n\nClick "Generate Training Plan" to continue.');
+        }
+
+        function fillQuickEntryWithDummyData() {
+            // First, make sure the Quick Entry Form is visible and rendered
+            const form = document.getElementById('quickEntryForm');
+            if (form.style.display === 'none') {
+                toggleQuickEntry();
+                // Wait for form to render
+                setTimeout(function() {
+                    fillDummyDataFields();
+                }, 100);
+            } else {
+                fillDummyDataFields();
+            }
+        }
+        
+        function fillDummyDataFields() {
+            // Test data - realistic INTERMEDIATE level weights
+            // Using 80kg bodyweight as reference
+            const bodyweight = 80;
+            
+            // Set bodyweight and settings
+            document.getElementById('userBodyweight').value = bodyweight;
+            document.getElementById('strengthLevel').value = 'intermediate';
+            document.getElementById('trainingStyle').value = 'strength';
+            updateTrainingStyleInfo();
+            
+            // REALISTIC INTERMEDIATE WEIGHTS (1-3 years training)
+            // Based on bodyweight multipliers for an 80kg person
+            const intermediateWeights = {
+                // Lower body compounds
+                'Squat': { weight: 100, reps: 5 },                   // 1.25 x BW
+                'Trapbar Deadlift': { weight: 120, reps: 5 },       // 1.5 x BW
+                'Zercher Squat': { weight: 80, reps: 5 },           // 1.0 x BW
+                
+                // Upper body compounds
+                'Bench Press': { weight: 80, reps: 6 },             // 1.0 x BW
+                'Military Press': { weight: 50, reps: 6 },          // 0.62 x BW
+                'Barbell Row': { weight: 70, reps: 6 },             // 0.87 x BW
+                'Pendlay Row': { weight: 70, reps: 6 },             // 0.87 x BW
+                'Pullups (Weighted)': { weight: 15, reps: 6 },      // +15kg added weight
+                
+                // Lower body accessories
+                'Lunges': { weight: 50, reps: 8 },                  // 0.62 x BW total
+                'RDL (Rings)': { weight: 70, reps: 8 },             // 0.87 x BW
+                'Hip Thrust': { weight: 110, reps: 8 },             // 1.37 x BW
+                'Hyperextension': { weight: 20, reps: 12 },         // 20kg plate
+                
+                // Power/Olympic lifts
+                'Power Clean': { weight: 60, reps: 3 },             // 0.75 x BW
+                'Barbell High Pull': { weight: 65, reps: 5 },       // 0.81 x BW
+                
+                // Kettlebell work
+                'KB Swing': { weight: 28, reps: 15 },               // 28-32kg for intermediate
+                'KB Snatch': { weight: 24, reps: 8 },               // 24kg KB
+                
+                // Medicine ball
+                'Medicine Ball Slams': { weight: 12, reps: 10 },    // 12kg ball
+                
+                // Core work
+                'Weighted Situp': { weight: 15, reps: 15 },         // 15kg plate
+                'Ab Wheel': { weight: 0, reps: 12 },                // Bodyweight
+                'Hanging Leg Raise': { weight: 0, reps: 12 },       // Bodyweight
+                
+                // Upper body accessories
+                'Upright Row': { weight: 40, reps: 10 },            // 0.5 x BW
+                'Shrugs': { weight: 85, reps: 12 },                 // 1.06 x BW
+                'DB Lateral Raise': { weight: 10, reps: 12 }        // 10kg per dumbbell
+            };
+            
+            // Fill in ALL exercise fields
+            exercises.forEach(function(ex) {
+                const weightInput = document.getElementById('weight-' + ex.name.replace(/ /g, '-'));
+                const repsInput = document.getElementById('reps-' + ex.name.replace(/ /g, '-'));
+                
+                if (weightInput && repsInput) {
+                    let weight = 60;
+                    let reps = ex.reps || 6;
+                    
+                    // Use predefined weights if available
+                    if (intermediateWeights[ex.name]) {
+                        weight = intermediateWeights[ex.name].weight;
+                        reps = intermediateWeights[ex.name].reps;
+                    } else if (!ex.bodyweight) {
+                        // Fallback for any unlisted exercises - realistic intermediate defaults
+                        if (ex.type === 'compound-lower') {
+                            weight = Math.round(bodyweight * 1.2); // ~96kg
+                            reps = 5;
+                        } else if (ex.type === 'compound-upper') {
+                            weight = Math.round(bodyweight * 0.8); // ~64kg
+                            reps = 6;
+                        } else if (ex.type === 'accessory-lower') {
+                            weight = Math.round(bodyweight * 0.7); // ~56kg
+                            reps = 10;
+                        } else if (ex.type === 'accessory-upper') {
+                            weight = Math.round(bodyweight * 0.5); // ~40kg
+                            reps = 10;
+                        } else if (ex.type === 'power') {
+                            weight = Math.round(bodyweight * 0.7); // ~56kg
+                            reps = 5;
+                        } else if (ex.type === 'accessory-core') {
+                            weight = 15; // 15kg plate
+                            reps = 12;
+                        } else {
+                            weight = Math.round(bodyweight * 0.8); // ~64kg
+                            reps = 6;
+                        }
+                    } else {
+                        // Bodyweight exercises
+                        weight = 0;
+                        reps = ex.reps || 12;
+                    }
+                    
+                    weightInput.value = weight;
+                    repsInput.value = reps;
+                }
+            });
+            
+            const exerciseCount = exercises.filter(e => !e.bodyweight).length + exercises.filter(e => e.bodyweight).length;
+            alert('🎲 Realistic test data filled!\n\n👤 Bodyweight: ' + bodyweight + 'kg\n📊 Level: Intermediate (1-3 years)\n💪 Training: Strength Focus\n\n✓ ALL ' + exerciseCount + ' exercises filled!\n\nWeights based on proven strength standards.\n\nClick "Generate Training Plan" to see the app in action!');
+        }
+
+
+        function toggleDayCustomizer() {
+            const form = document.getElementById('dayCustomizer');
+            const btn = document.getElementById('toggleDayBtn');
+            if (form.style.display === 'none') {
+                form.style.display = 'block';
+                btn.textContent = 'Hide';
+                renderDayCustomizer();
+            } else {
+                form.style.display = 'none';
+                btn.textContent = 'Show';
+            }
+        }
+
+        function renderDayCustomizer() {
+            const days = ['A', 'B', 'C', 'D'];
+            
+            days.forEach(function(day) {
+                const container = document.getElementById('day' + day + 'Exercises');
+                if (!container) return;
+                
+                // Set the day type dropdown
+                const typeSelect = document.getElementById('dayType' + day);
+                if (typeSelect && dayTypes[day]) {
+                    typeSelect.value = dayTypes[day];
+                }
+                
+                container.innerHTML = exercises.map(function(ex) {
+                    const isAssigned = dayAssignments[day] && dayAssignments[day].includes(ex.name);
+                    return '<label class="flex items-center gap-2 p-2 bg-slate-600/30 rounded hover:bg-slate-600/50 cursor-pointer">' +
+                        '<input type="checkbox" ' + 
+                        'value="' + ex.name + '" ' +
+                        (isAssigned ? 'checked' : '') + ' ' +
+                        'onchange="toggleExerciseForDay(\'' + day + '\', \'' + ex.name + '\')" ' +
+                        'class="w-4 h-4 rounded">' +
+                        '<span class="text-sm">' + ex.name + '</span>' +
+                        (ex.bodyweight ? ' <span class="text-xs text-green-400">(BW)</span>' : '') +
+                        '</label>';
+                }).join('');
+            });
+        }
+
+        function saveDayType(day, type) {
+            dayTypes[day] = type;
+            localStorage.setItem('dayTypes', JSON.stringify(dayTypes));
+        }
+
+        function autoFillBasedOnDayTypes() {
+            // Exercise categorization by MOVEMENT PATTERN
+            // Every day should have: H-Push, H-Pull, V-Push, V-Pull, Hinge, Squat/Leg, Core
+            
+            const movementPatterns = {
+                horizontalPush: ['Bench Press'],
+                verticalPush: ['Military Press'],
+                horizontalPull: ['Barbell Row', 'Pendlay Row'],
+                verticalPull: ['Pullups (Weighted)'],
+                hinge: ['Trapbar Deadlift', 'RDL (Rings)', 'Hyperextension', 'KB Swing'],
+                squat: ['Squat', 'Zercher Squat', 'Lunges'],
+                core: ['Ab Wheel', 'Weighted Situp', 'Hanging Leg Raise']
+            };
+            
+            // Balanced full body templates with ALL movement patterns
+            const fullBodyVariations = [
+                {
+                    variation: 'A',
+                    exercises: [
+                        'Squat',              // Squat pattern
+                        'Bench Press',        // Horizontal push
+                        'Barbell Row',        // Horizontal pull
+                        'Military Press',     // Vertical push
+                        'RDL (Rings)',        // Hinge
+                        'DB Lateral Raise',   // Accessory (shoulder isolation)
+                        'Ab Wheel'            // Core
+                    ]
+                },
+                {
+                    variation: 'B',
+                    exercises: [
+                        'Trapbar Deadlift',   // Hinge (primary)
+                        'Military Press',     // Vertical push
+                        'Pullups (Weighted)', // Vertical pull
+                        'Bench Press',        // Horizontal push (lighter day)
+                        'Lunges',             // Squat/Leg (unilateral)
+                        'Shrugs',             // Accessory (traps)
+                        'Hanging Leg Raise'   // Core
+                    ]
+                },
+                {
+                    variation: 'C',
+                    exercises: [
+                        'Zercher Squat',      // Squat pattern
+                        'Bench Press',        // Horizontal push
+                        'Pendlay Row',        // Horizontal pull
+                        'Military Press',     // Vertical push
+                        'Hyperextension',     // Hinge
+                        'Upright Row',        // Accessory (shoulders/traps)
+                        'Weighted Situp'      // Core
+                    ]
+                },
+                {
+                    variation: 'D',
+                    exercises: [
+                        'Lunges',             // Squat/Leg
+                        'Military Press',     // Vertical push
+                        'Pullups (Weighted)', // Vertical pull
+                        'Pendlay Row',        // Horizontal pull
+                        'KB Swing',           // Hinge
+                        'DB Lateral Raise',   // Accessory (shoulder isolation)
+                        'Ab Wheel'            // Core
+                    ]
+                }
+            ];
+            
+            const exercisesByCategory = {
+                fullbody: fullBodyVariations,
+                
+                upper: [
+                    'Bench Press',        // Horizontal push
+                    'Pullups (Weighted)', // Vertical pull
+                    'Military Press',     // Vertical push
+                    'Pendlay Row',        // Horizontal pull
+                    'Hyperextension',     // Hinge (upper back)
+                    'Upright Row',        // Accessory (shoulders/traps)
+                    'Weighted Situp'      // Core
+                ],
+                
+                lower: [
+                    'Squat',              // Squat pattern
+                    'Trapbar Deadlift',   // Hinge
+                    'Lunges',             // Squat/Leg (unilateral)
+                    'Hip Thrust',         // Hinge (glute focus)
+                    'RDL (Rings)',        // Hinge (hamstring)
+                    'Shrugs',             // Accessory (traps - grip work)
+                    'Hanging Leg Raise'   // Core
+                ],
+                
+                push: [
+                    'Bench Press',        // Horizontal push
+                    'Military Press',     // Vertical push
+                    'Lunges',             // Leg (push movement)
+                    'DB Lateral Raise',   // Accessory (shoulder isolation)
+                    'Plyometric Push-ups',// Explosive push
+                    'Medicine Ball Slams',// Core/Push
+                    'Ab Wheel'            // Core
+                ],
+                
+                pull: [
+                    'Pullups (Weighted)', // Vertical pull
+                    'Pendlay Row',        // Horizontal pull
+                    'Trapbar Deadlift',   // Hinge/Pull
+                    'Barbell High Pull',  // Vertical pull (explosive)
+                    'Hyperextension',     // Hinge
+                    'Shrugs',             // Accessory (traps)
+                    'Hanging Leg Raise'   // Core
+                ],
+                
+                legs: [
+                    'Squat',              // Squat pattern
+                    'Trapbar Deadlift',   // Hinge
+                    'Zercher Squat',      // Squat variation
+                    'Hip Thrust',         // Hinge (glute)
+                    'Lunges',             // Unilateral squat
+                    'Shrugs',             // Accessory (grip/traps from deadlifts)
+                    'Ab Wheel'            // Core
+                ],
+                
+                power: [
+                    'Power Clean',        // Full body (hinge + vertical pull)
+                    'Barbell High Pull',  // Vertical pull explosive
+                    'Box Jumps',          // Squat/Jump
+                    'KB Swing',           // Hinge explosive
+                    'Broad Jumps',        // Squat/Jump horizontal
+                    'Upright Row',        // Accessory (shoulders for Olympic lifts)
+                    'Medicine Ball Slams',// Core explosive
+                    'Plyometric Push-ups' // Horizontal push explosive
+                ]
+            };
+            
+            // Clear all assignments
+            dayAssignments = { A: [], B: [], C: [], D: [] };
+            
+            // Fill each day based on its type
+            const days = ['A', 'B', 'C', 'D'].slice(0, selectedTrainingDays);
+            let fullbodyCounter = 0;
+            
+            days.forEach(function(day) {
+                const type = dayTypes[day];
+                
+                if (type === 'fullbody') {
+                    // Use rotation for full body days - each has ALL movement patterns
+                    const variation = exercisesByCategory.fullbody[fullbodyCounter % 4];
+                    dayAssignments[day] = variation.exercises.slice();
+                    fullbodyCounter++;
+                } else if (exercisesByCategory[type]) {
+                    dayAssignments[day] = exercisesByCategory[type].slice();
+                }
+            });
+            
+            // Save and update
+            localStorage.setItem('dayAssignments', JSON.stringify(dayAssignments));
+            
+            // Update exercise sessions
+            exercises.forEach(function(ex) {
+                if (dayAssignments.A && dayAssignments.A.includes(ex.name)) {
+                    ex.session = 'strength1';
+                } else if (dayAssignments.B && dayAssignments.B.includes(ex.name)) {
+                    ex.session = 'strength2';
+                } else if (dayAssignments.C && dayAssignments.C.includes(ex.name)) {
+                    ex.session = 'power';
+                } else if (dayAssignments.D && dayAssignments.D.includes(ex.name)) {
+                    ex.session = 'power';
+                }
+            });
+            
+            renderDayCustomizer();
+            renderSessions();
+            
+            // Show summary with movement patterns
+            let summary = '✓ Training days configured with complete movement patterns!\n\n';
+            days.forEach(function(day) {
+                const typeLabels = {
+                    fullbody: 'Full Body (All Patterns)',
+                    upper: 'Upper Body (Push/Pull/Core)',
+                    lower: 'Lower Body (Squat/Hinge/Core)',
+                    push: 'Push Day (H-Push/V-Push/Legs)',
+                    pull: 'Pull Day (H-Pull/V-Pull/Hinge)',
+                    legs: 'Leg Day (Squat/Hinge/Core)',
+                    power: 'Power/Explosive (All patterns)'
+                };
+                summary += 'Day ' + day + ': ' + typeLabels[dayTypes[day]] + '\n';
+            });
+            summary += '\nEvery day includes balanced movement patterns:\n';
+            summary += '✓ Push (Horizontal & Vertical)\n';
+            summary += '✓ Pull (Horizontal & Vertical)\n';
+            summary += '✓ Hinge movements\n';
+            summary += '✓ Squat/Leg movements\n';
+            summary += '✓ Core work';
+            
+            alert(summary);
+        }
+
+
+        function toggleExerciseForDay(day, exerciseName) {
+            if (!dayAssignments[day]) {
+                dayAssignments[day] = [];
+            }
+            
+            const index = dayAssignments[day].indexOf(exerciseName);
+            if (index > -1) {
+                dayAssignments[day].splice(index, 1);
+            } else {
+                dayAssignments[day].push(exerciseName);
+            }
+        }
+
+        function saveDayAssignments() {
+            localStorage.setItem('dayAssignments', JSON.stringify(dayAssignments));
+            
+            // Update the session mapping to match new assignments
+            exercises.forEach(function(ex) {
+                if (dayAssignments.A && dayAssignments.A.includes(ex.name)) {
+                    ex.session = 'strength1';
+                } else if (dayAssignments.B && dayAssignments.B.includes(ex.name)) {
+                    ex.session = 'strength2';
+                } else if (dayAssignments.C && dayAssignments.C.includes(ex.name)) {
+                    ex.session = 'power';
+                } else if (dayAssignments.D && dayAssignments.D.includes(ex.name)) {
+                    ex.session = 'power';
+                }
+            });
+            
+            renderSessions();
+            alert('✓ Day assignments saved! Your training plan has been updated.');
+        }
+
+        function resetDayAssignments() {
+            if (confirm('Reset to default exercise assignments?')) {
+                dayAssignments = JSON.parse(JSON.stringify(defaultDayAssignments));
+                localStorage.setItem('dayAssignments', JSON.stringify(dayAssignments));
+                
+                // Reset exercises to default sessions
+                exercises.forEach(function(ex) {
+                    if (defaultDayAssignments.A.includes(ex.name)) {
+                        ex.session = 'strength1';
+                    } else if (defaultDayAssignments.B.includes(ex.name)) {
+                        ex.session = 'strength2';
+                    } else if (defaultDayAssignments.C.includes(ex.name) || defaultDayAssignments.D.includes(ex.name)) {
+                        ex.session = 'power';
+                    }
+                });
+                
+                renderDayCustomizer();
+                renderSessions();
+                alert('✓ Reset to default assignments!');
+            }
+        }
+
+        function selectTrainingDays(numDays) {
+            selectedTrainingDays = numDays;
+            localStorage.setItem('selectedTrainingDays', numDays);
+            
+            // Update button states
+            for (let i = 1; i <= 4; i++) {
+                const btn = document.getElementById('dayBtn' + i);
+                if (i === numDays) {
+                    btn.classList.remove('bg-slate-600');
+                    btn.classList.add('bg-blue-600');
+                } else {
+                    btn.classList.remove('bg-blue-600');
+                    btn.classList.add('bg-slate-600');
+                }
+            }
+            
+            // Update hint text
+            const hints = {
+                1: '1 day per week - Full body workout',
+                2: '2 days per week - Upper/Lower split',
+                3: '3 days per week - Push/Pull/Legs or Full Body',
+                4: '4 days per week - Upper/Lower/Power split'
+            };
+            document.getElementById('daysPerWeekHint').textContent = hints[numDays];
+            
+            // Show assignment options
+            document.getElementById('assignmentOptions').style.display = 'block';
+        }
+
+        function autoAssignExercises() {
+            // Recommended splits based on training frequency - now using ALL exercises
+            const recommendedSplits = {
+                1: {
+                    // Full body - all major compounds
+                    A: ['Squat', 'Bench Press', 'Barbell Row', 'Trapbar Deadlift', 'Military Press', 
+                        'Pullups (Weighted)', 'Hip Thrust', 'Ab Wheel']
+                },
+                2: {
+                    // Upper/Lower split
+                    A: ['Squat', 'Zercher Squat', 'Lunges', 'Hip Thrust', 'Hyperextension', 'Ab Wheel', 'Hanging Leg Raise'],
+                    B: ['Bench Press', 'Barbell Row', 'Pendlay Row', 'Military Press', 'Pullups (Weighted)', 'Weighted Situp']
+                },
+                3: {
+                    // Push/Pull/Legs
+                    A: ['Bench Press', 'Military Press', 'Medicine Ball Slams', 'Weighted Situp', 'Ab Wheel'],
+                    B: ['Barbell Row', 'Pendlay Row', 'Pullups (Weighted)', 'Trapbar Deadlift', 'Hyperextension'],
+                    C: ['Squat', 'Zercher Squat', 'Lunges', 'Hip Thrust', 'KB Swing', 'Hanging Leg Raise']
+                },
+                4: {
+                    // Upper/Lower/Power/Power split
+                    A: ['Squat', 'Zercher Squat', 'Bench Press', 'Barbell Row', 'Ab Wheel', 'Hanging Leg Raise'],
+                    B: ['Trapbar Deadlift', 'Hip Thrust', 'Military Press', 'Pendlay Row', 'Pullups (Weighted)', 
+                        'Hyperextension', 'Weighted Situp'],
+                    C: ['Power Clean', 'Barbell High Pull', 'Box Jumps', 'KB Swing', 'KB Snatch', 'Medicine Ball Slams'],
+                    D: ['Lunges', 'RDL (Rings)', 'Broad Jumps', 'Plyometric Push-ups']
+                }
+            };
+            
+            const split = recommendedSplits[selectedTrainingDays];
+            
+            // Clear all assignments first
+            dayAssignments = { A: [], B: [], C: [], D: [] };
+            
+            // Apply recommended split
+            Object.keys(split).forEach(function(day) {
+                dayAssignments[day] = split[day];
+            });
+            
+            // Save and update
+            localStorage.setItem('dayAssignments', JSON.stringify(dayAssignments));
+            
+            // Update exercise sessions
+            exercises.forEach(function(ex) {
+                if (dayAssignments.A && dayAssignments.A.includes(ex.name)) {
+                    ex.session = 'strength1';
+                } else if (dayAssignments.B && dayAssignments.B.includes(ex.name)) {
+                    ex.session = 'strength2';
+                } else if (dayAssignments.C && dayAssignments.C.includes(ex.name)) {
+                    ex.session = 'power';
+                } else if (dayAssignments.D && dayAssignments.D.includes(ex.name)) {
+                    ex.session = 'power';
+                }
+            });
+            
+            renderSessions();
+            
+            const dayNames = ['Day A', 'Day B', 'Day C', 'Day D'];
+            const activeDays = Object.keys(split).map(function(d) { return dayNames[d.charCodeAt(0) - 65]; }).join(', ');
+            
+            // Count total exercises assigned
+            let totalExercises = 0;
+            Object.keys(split).forEach(function(day) {
+                totalExercises += split[day].length;
+            });
+            
+            alert('✓ Exercises auto-assigned!\n\nActive days: ' + activeDays + '\nTotal exercises: ' + totalExercises + '\n\nYou can now use Quick Entry Form to set your weights.');
+        }
+
+        function showManualCustomizer() {
+            // First clear assignments for inactive days
+            const activeDays = ['A', 'B', 'C', 'D'].slice(0, selectedTrainingDays);
+            const inactiveDays = ['A', 'B', 'C', 'D'].slice(selectedTrainingDays);
+            
+            inactiveDays.forEach(function(day) {
+                dayAssignments[day] = [];
+            });
+            
+            localStorage.setItem('dayAssignments', JSON.stringify(dayAssignments));
+            
+            // Show the customizer
+            document.getElementById('dayCustomizer').style.display = 'block';
+            document.getElementById('toggleDayBtn').textContent = 'Hide';
+            renderDayCustomizer();
+            
+            alert('Manual mode activated!\n\nSelect exercises for each active day (Days ' + activeDays.join(', ') + ').\n\nClick "Save Day Assignments" when done.');
+        }
+
+
+
+        function updateTrainingStyleInfo() {
+            const style = document.getElementById('trainingStyle').value;
+            const config = trainingStyles[style];
+            
+            document.getElementById('styleLabel').textContent = config.label;
+            document.getElementById('styleDescription').textContent = config.description;
+            document.getElementById('styleFocus').textContent = '🎯 ' + config.focus;
+            
+            // Update border color based on style
+            const info = document.getElementById('trainingStyleInfo');
+            const colors = { power: 'red', strength: 'blue', hypertrophy: 'purple', endurance: 'green' };
+            info.className = 'mb-3 bg-slate-700/50 rounded-lg p-3 border-l-4 border-' + colors[style] + '-500';
+        }
+
+        function renderQuickEntryForm() {
+            const container = document.getElementById('quickEntryFields');
+            const bodyweightInput = document.getElementById('userBodyweight');
+            const levelSelect = document.getElementById('strengthLevel');
+            const styleSelect = document.getElementById('trainingStyle');
+            
+            if (userBodyweight > 0) {
+                bodyweightInput.value = userBodyweight;
+            }
+            if (strengthLevel) {
+                levelSelect.value = strengthLevel;
+            }
+            if (trainingStyle) {
+                styleSelect.value = trainingStyle;
+                updateTrainingStyleInfo();
+            }
+            
+            container.innerHTML = exercises.map(function(ex) {
+                const savedWeight = maxLifts[ex.name] ? maxLifts[ex.name].weight : '';
+                const savedReps = maxLifts[ex.name] ? maxLifts[ex.name].reps : '';
+                
+                if (ex.bodyweight) {
+                    return '<div class="bg-slate-700/50 rounded-lg p-3 border-l-4 border-green-500">' +
+                        '<div class="mb-2">' +
+                        '<label class="font-semibold text-sm block mb-1">' + ex.name + ' <span class="text-xs text-green-400">(Bodyweight)</span></label>' +
+                        '<p class="text-xs text-slate-400">Adjust sets/reps based on training style</p>' +
+                        '<p class="text-xs text-green-400 mt-1">✓ No entry needed - focus on form and explosiveness</p>' +
+                        '</div>' +
+                        '</div>';
+                } else {
+                    const currentLevel = document.getElementById('strengthLevel') ? document.getElementById('strengthLevel').value : strengthLevel;
+                    const targetMultiplier = ex.targets[currentLevel];
+                    const targetWeight = userBodyweight > 0 && targetMultiplier > 0 ? (userBodyweight * targetMultiplier).toFixed(0) : '?';
+                    
+                    let levelColor = 'blue';
+                    if (currentLevel === 'beginner') levelColor = 'green';
+                    if (currentLevel === 'advanced') levelColor = 'orange';
+                    
+                    return '<div class="bg-slate-700/50 rounded-lg p-3">' +
+                        '<div class="mb-2">' +
+                        '<label class="font-semibold text-sm block mb-1">' + ex.name + '</label>' +
+                        '<p class="text-xs text-slate-400">Will be adjusted for your training style</p>' +
+                        (userBodyweight > 0 && targetMultiplier > 0 ? 
+                            '<p class="text-xs text-' + levelColor + '-400">🎯 ' + currentLevel.charAt(0).toUpperCase() + currentLevel.slice(1) + ' Goal: ' + targetWeight + ' kg (' + targetMultiplier + 'x BW)</p>' : '') +
+                        '</div>' +
+                        '<div class="grid grid-cols-2 gap-2">' +
+                        '<input type="number" id="quick-weight-' + ex.name + '" placeholder="Weight (kg)" value="' + savedWeight + '" step="0.5" class="bg-slate-600 rounded px-3 py-2 text-sm">' +
+                        '<input type="number" id="quick-reps-' + ex.name + '" placeholder="Reps" value="' + savedReps + '" step="1" class="bg-slate-600 rounded px-3 py-2 text-sm">' +
+                        '</div>' +
+                        '</div>';
+                }
+            }).join('');
+        }
+
+        function generateTrainingPlan() {
+            // Save bodyweight, strength level, and training style
+            const bw = document.getElementById('userBodyweight').value;
+            const level = document.getElementById('strengthLevel').value;
+            const style = document.getElementById('trainingStyle').value;
+            
+            if (!bw || bw <= 0) {
+                alert('Please enter your bodyweight first!');
+                return;
+            }
+            
+            userBodyweight = parseFloat(bw);
+            strengthLevel = level;
+            trainingStyle = style;
+            localStorage.setItem('userBodyweight', userBodyweight);
+            localStorage.setItem('strengthLevel', strengthLevel);
+            localStorage.setItem('trainingStyle', trainingStyle);
+            
+            let count = 0;
+            
+            exercises.forEach(function(ex) {
+                if (ex.bodyweight) {
+                    // For bodyweight exercises, adjust sets/reps based on training style
+                    const adjusted = getTrainingSetReps(ex.sets, ex.reps);
+                    trainingPlan[ex.name] = {
+                        weight: 'Bodyweight',
+                        sets: adjusted.sets,
+                        reps: adjusted.reps,
+                        orm: 'N/A',
+                        target: 'N/A',
+                        style: trainingStyle
+                    };
+                    count++;
+                } else {
+                    const weight = document.getElementById('quick-weight-' + ex.name).value;
+                    const reps = document.getElementById('quick-reps-' + ex.name).value;
+                    
+                    if (weight && reps) {
+                        // Save to maxLifts
+                        const orm = calculate1RM(parseFloat(weight), parseFloat(reps));
+                        maxLifts[ex.name] = {
+                            weight: parseFloat(weight),
+                            reps: parseFloat(reps),
+                            orm: orm
+                        };
+                        
+                        // Calculate training weight based on style
+                        const trainingWeight = calculateTrainingWeight(orm);
+                        const adjusted = getTrainingSetReps(ex.sets, ex.reps);
+                        const targetORM = userBodyweight * ex.targets[strengthLevel];
+                        
+                        trainingPlan[ex.name] = {
+                            weight: trainingWeight.toFixed(1),
+                            sets: adjusted.sets,
+                            reps: adjusted.reps,
+                            orm: orm.toFixed(1),
+                            target: targetORM.toFixed(0),
+                            level: strengthLevel,
+                            style: trainingStyle,
+                            restTime: trainingStyles[trainingStyle].restTime
+                        };
+                        
+                        // Record initial progress
+                        recordProgress(ex.name, orm.toFixed(1));
+                        
+                        count++;
+                    }
+                }
+            });
+            
+            if (count > 0) {
+                localStorage.setItem('maxLifts', JSON.stringify(maxLifts));
+                localStorage.setItem('trainingPlan', JSON.stringify(trainingPlan));
+                
+                // Reset session completions when regenerating plan
+                sessionCompletions = {};
+                localStorage.setItem('sessionCompletions', JSON.stringify(sessionCompletions));
+                
+                const levelText = strengthLevel.charAt(0).toUpperCase() + strengthLevel.slice(1);
+                const styleText = trainingStyles[trainingStyle].label;
+                document.getElementById('planStatus').textContent = 'Training plan: ' + styleText + ' (' + levelText + ') - ' + count + ' exercises';
+                toggleQuickEntry();
+                renderProgressChart();
+                renderSessions();
+                alert('✓ ' + styleText + ' plan generated with ' + levelText + ' level targets!\n\nSets/reps and intensity have been adjusted for your training style.');
+            } else {
+                alert('Please enter weight and reps for at least one exercise.');
+            }
+        }
+
+        function toggleExerciseComplete(exercise, sessionId, dayId) {
+            const key = sessionId + '-' + exercise;
+            
+            if (!sessionCompletions[sessionId]) {
+                sessionCompletions[sessionId] = {};
+            }
+            
+            if (sessionCompletions[sessionId][exercise]) {
+                // Unchecking
+                delete sessionCompletions[sessionId][exercise];
+            } else {
+                // Checking
+                sessionCompletions[sessionId][exercise] = {
+                    date: new Date().toISOString(),
+                    weight: trainingPlan[exercise].weight
+                };
+            }
+            
+            localStorage.setItem('sessionCompletions', JSON.stringify(sessionCompletions));
+            renderSessions();
+            
+            // Check if entire session is complete
+            checkSessionComplete(sessionId, dayId);
+        }
+
+        function checkSessionComplete(sessionKey, dayId) {
+            // Get exercises for this specific day
+            const sessionExercises = exercises.filter(function(e) {
+                return dayAssignments[dayId] && dayAssignments[dayId].includes(e.name);
+            });
+            
+            const completedExercises = sessionCompletions[sessionKey] || {};
+            const allComplete = sessionExercises.every(function(ex) {
+                return completedExercises[ex.name] !== undefined;
+            });
+            
+            if (allComplete && sessionExercises.length > 0) {
+                setTimeout(function() {
+                    // Automatically progress without confirmation
+                    progressSession(sessionKey, dayId);
+                    alert('🎉 Day ' + dayId + ' Complete!\n\n✓ Weights automatically progressed for next session\n✓ Exercise checkboxes reset\n\nGreat work! 💪');
+                }, 300);
+            }
+        }
+
+        function completeDayQuick(sessionKey, dayId) {
+            // Get exercises for this specific day
+            const sessionExercises = exercises.filter(function(e) {
+                return dayAssignments[dayId] && dayAssignments[dayId].includes(e.name);
+            });
+            
+            if (sessionExercises.length === 0) {
+                alert('No exercises assigned to this day!');
+                return;
+            }
+            
+            // Mark all exercises as complete
+            if (!sessionCompletions[sessionKey]) {
+                sessionCompletions[sessionKey] = {};
+            }
+            
+            sessionExercises.forEach(function(ex) {
+                sessionCompletions[sessionKey][ex.name] = {
+                    date: new Date().toISOString(),
+                    weight: trainingPlan[ex.name] ? trainingPlan[ex.name].weight : 0
+                };
+            });
+            
+            localStorage.setItem('sessionCompletions', JSON.stringify(sessionCompletions));
+            
+            // Trigger progression
+            progressSession(sessionKey, dayId);
+            alert('🎉 Day ' + dayId + ' Complete!\n\n✓ All ' + sessionExercises.length + ' exercises marked complete\n✓ Weights automatically progressed\n\nGreat work! 💪');
+        }
+
+
+        function progressSession(sessionKey, dayId) {
+            // Get exercises for this specific day
+            const sessionExercises = exercises.filter(function(e) {
+                return dayAssignments[dayId] && dayAssignments[dayId].includes(e.name);
+            });
+            
+            sessionExercises.forEach(function(ex) {
+                if (trainingPlan[ex.name] && !ex.bodyweight) {
+                    const currentWeight = parseFloat(trainingPlan[ex.name].weight);
+                    const progressionAmount = ex.progression;
+                    
+                    let newWeight;
+                    if (isDeloadWeek()) {
+                        // Deload week: reduce weight to 70%
+                        newWeight = currentWeight * 0.7;
+                    } else {
+                        // Normal week: always ADD progression
+                        newWeight = currentWeight + progressionAmount;
+                    }
+                    
+                    trainingPlan[ex.name].weight = newWeight.toFixed(1);
+                    
+                    // Update 1RM based on new training weight
+                    const styleConfig = trainingStyles[trainingStyle];
+                    const newORM = newWeight / styleConfig.intensity;
+                    trainingPlan[ex.name].orm = newORM.toFixed(1);
+                    
+                    // Record progress
+                    recordProgress(ex.name, newORM.toFixed(1));
+                }
+            });
+            
+            // Clear completions for this session
+            delete sessionCompletions[sessionKey];
+            
+            // Update week progress - track which days were completed
+            const currentWeekKey = 'week-' + trainingWeek;
+            if (!weekCompletions[currentWeekKey]) {
+                weekCompletions[currentWeekKey] = { 
+                    completed: 0, 
+                    total: selectedTrainingDays,
+                    daysCompleted: [] // Track which specific days
+                };
+            }
+            
+            // Only count this day if not already completed this week
+            if (!weekCompletions[currentWeekKey].daysCompleted) {
+                weekCompletions[currentWeekKey].daysCompleted = [];
+            }
+            
+            if (!weekCompletions[currentWeekKey].daysCompleted.includes(dayId)) {
+                weekCompletions[currentWeekKey].daysCompleted.push(dayId);
+                weekCompletions[currentWeekKey].completed = weekCompletions[currentWeekKey].daysCompleted.length;
+            }
+            
+            // Check if week is complete (all days done)
+            if (weekCompletions[currentWeekKey].completed >= selectedTrainingDays) {
+                // Week is complete, move to next week
+                trainingWeek += 1;
+                localStorage.setItem('trainingWeek', trainingWeek);
+                
+                if (trainingWeek % 4 === 0) {
+                    setTimeout(function() {
+                        alert('🎊 Week Complete!\n\nWeek ' + trainingWeek + ' is a DELOAD WEEK\n\n✓ All weights will be reduced to 70% for recovery\n\nTake it easy this week! 💪');
+                        startDeload();
+                    }, 1000);
+                } else {
+                    setTimeout(function() {
+                        alert('🎊 Week ' + (trainingWeek - 1) + ' Complete!\n\nStarting Week ' + trainingWeek + '\n\nKeep crushing it! 💪');
+                    }, 1000);
+                }
+            }
+            
+            localStorage.setItem('trainingPlan', JSON.stringify(trainingPlan));
+            localStorage.setItem('sessionCompletions', JSON.stringify(sessionCompletions));
+            localStorage.setItem('weekCompletions', JSON.stringify(weekCompletions));
+            localStorage.setItem('progressHistory', JSON.stringify(progressHistory));
+            
+            updateWeekDisplay();
+            renderSessions();
+            renderProgressChart();
+        }
+
+
+        function renderProgressChart() {
+            if (!userBodyweight || userBodyweight === 0) {
+                document.getElementById('progressChart').style.display = 'none';
+                return;
+            }
+            
+            document.getElementById('progressChart').style.display = 'block';
+            const container = document.getElementById('chartContainer');
+            const selector = document.getElementById('exerciseSelector');
+            
+            const weightedExercises = exercises.filter(function(ex) { 
+                return !ex.bodyweight && ex.targets[strengthLevel] > 0; 
+            });
+            
+            // Populate exercise selector
+            selector.innerHTML = '<option value="">-- Select Exercise --</option>' +
+                weightedExercises.map(function(ex) {
+                    return '<option value="' + ex.name + '">' + ex.name + '</option>';
+                }).join('');
+            
+            // Render status bars
+            container.innerHTML = weightedExercises.map(function(ex) {
+                const plan = trainingPlan[ex.name];
+                if (!plan || plan.orm === 'N/A') return '';
+                
+                const currentORM = parseFloat(plan.orm);
+                const targetORM = parseFloat(plan.target);
+                const percentage = Math.min((currentORM / targetORM) * 100, 100);
+                
+                let barColor = 'bg-red-500';
+                let statusText = 'Below Standard';
+                if (percentage >= 100) {
+                    barColor = 'bg-green-500';
+                    statusText = strengthLevel.charAt(0).toUpperCase() + strengthLevel.slice(1) + ' Goal Achieved! 💪';
+                } else if (percentage >= 75) {
+                    barColor = 'bg-yellow-500';
+                    statusText = 'Almost There!';
+                } else if (percentage >= 50) {
+                    barColor = 'bg-orange-500';
+                    statusText = 'Good Progress';
+                }
+                
+                return '<div class="bg-slate-700/50 rounded-lg p-3">' +
+                    '<div class="flex justify-between items-start mb-2">' +
+                    '<div>' +
+                    '<h4 class="font-semibold text-sm">' + ex.name + '</h4>' +
+                    '<p class="text-xs text-slate-400">' + statusText + '</p>' +
+                    '</div>' +
+                    '<div class="text-right">' +
+                    '<div class="text-sm font-bold">' + currentORM.toFixed(0) + ' / ' + targetORM + ' kg</div>' +
+                    '<div class="text-xs text-slate-400">' + percentage.toFixed(0) + '%</div>' +
+                    '</div>' +
+                    '</div>' +
+                    '<div class="w-full bg-slate-600 rounded-full h-3 overflow-hidden">' +
+                    '<div class="' + barColor + ' h-full rounded-full transition-all duration-500" style="width: ' + percentage + '%"></div>' +
+                    '</div>' +
+                    '</div>';
+            }).join('');
+        }
+
+        function toggleProgressView() {
+            const statusBars = document.getElementById('statusBars');
+            const progressGraph = document.getElementById('progressGraph');
+            const btn = document.getElementById('progressViewBtn');
+            
+            if (progressGraph.style.display === 'none') {
+                statusBars.style.display = 'none';
+                progressGraph.style.display = 'block';
+                btn.textContent = 'Show Status';
+            } else {
+                statusBars.style.display = 'block';
+                progressGraph.style.display = 'none';
+                btn.textContent = 'Show Graph';
+            }
+        }
+
+        function recordProgress(exercise, orm) {
+            const today = new Date().toISOString().split('T')[0];
+            
+            if (!progressHistory[exercise]) {
+                progressHistory[exercise] = [];
+            }
+            
+            // Check if we already have an entry for today, update it
+            const todayIndex = progressHistory[exercise].findIndex(function(entry) {
+                return entry.date === today;
+            });
+            
+            if (todayIndex >= 0) {
+                progressHistory[exercise][todayIndex].orm = orm;
+            } else {
+                progressHistory[exercise].push({
+                    date: today,
+                    orm: orm,
+                    week: trainingWeek
+                });
+            }
+            
+            localStorage.setItem('progressHistory', JSON.stringify(progressHistory));
+        }
+
+        function updateProgressGraph() {
+            const exercise = document.getElementById('exerciseSelector').value;
+            const graphDisplay = document.getElementById('graphDisplay');
+            
+            if (!exercise || !progressHistory[exercise] || progressHistory[exercise].length === 0) {
+                graphDisplay.style.display = 'none';
+                if (exercise) {
+                    graphDisplay.style.display = 'block';
+                    document.getElementById('graphTitle').textContent = exercise + ' - No Data Yet';
+                    document.getElementById('graphCanvas').innerHTML = '<div class="flex items-center justify-center h-full text-slate-400 text-sm">Complete some workouts to see progress graph</div>';
+                    document.getElementById('graphStats').innerHTML = 'Start tracking by completing exercises in your training plan';
+                }
+                return;
+            }
+            
+            graphDisplay.style.display = 'block';
+            document.getElementById('graphTitle').textContent = exercise + ' - Progress Over Time';
+            
+            const history = progressHistory[exercise];
+            const ex = exercises.find(function(e) { return e.name === exercise; });
+            const targetORM = userBodyweight * ex.targets[strengthLevel];
+            
+            // Calculate stats
+            const firstORM = parseFloat(history[0].orm);
+            const latestORM = parseFloat(history[history.length - 1].orm);
+            const improvement = latestORM - firstORM;
+            const percentageGain = ((improvement / firstORM) * 100).toFixed(1);
+            
+            document.getElementById('graphStats').innerHTML = 
+                'First: ' + firstORM.toFixed(0) + ' kg | Latest: ' + latestORM.toFixed(0) + ' kg | Gain: +' + improvement.toFixed(1) + ' kg (+' + percentageGain + '%) | ' + 
+                strengthLevel.charAt(0).toUpperCase() + strengthLevel.slice(1) + ' Target: ' + targetORM.toFixed(0) + ' kg';
+            
+            drawGraph(history, targetORM, exercise);
+        }
+
+        function drawGraph(history, targetORM, exercise) {
+            const canvas = document.getElementById('graphCanvas');
+            
+            if (!history || history.length === 0) {
+                canvas.innerHTML = '<div class="flex items-center justify-center h-full text-slate-400 text-sm">No data to display</div>';
+                return;
+            }
+            
+            // Find max value for scaling
+            const maxORM = Math.max(...history.map(function(h) { return parseFloat(h.orm); }), targetORM);
+            const minORM = Math.min(...history.map(function(h) { return parseFloat(h.orm); }));
+            const range = maxORM - minORM;
+            const padding = range * 0.1 || 10;
+            
+            // Create simple line graph with HTML/CSS
+            canvas.innerHTML = '<div class="relative w-full h-full border-l-2 border-b-2 border-slate-500">' +
+                // Target line
+                '<div class="absolute w-full border-t-2 border-dashed border-green-500" style="bottom: ' + 
+                    (((targetORM - minORM + padding) / (maxORM - minORM + 2 * padding)) * 100) + '%">' +
+                    '<span class="text-xs text-green-400 absolute -top-5 right-0">Target: ' + targetORM.toFixed(0) + ' kg</span>' +
+                '</div>' +
+                // Data points
+                history.map(function(point, index) {
+                    const x = (index / (history.length - 1 || 1)) * 90 + 5;
+                    const y = ((parseFloat(point.orm) - minORM + padding) / (maxORM - minORM + 2 * padding)) * 90;
+                    return '<div class="absolute w-3 h-3 bg-blue-500 rounded-full transform -translate-x-1/2 -translate-y-1/2" ' +
+                        'style="left: ' + x + '%; bottom: ' + y + '%;" ' +
+                        'title="' + point.date + ': ' + point.orm + ' kg">' +
+                        '</div>';
+                }).join('') +
+                // Line connecting points
+                '<svg class="absolute inset-0 w-full h-full pointer-events-none">' +
+                    '<polyline points="' + 
+                    history.map(function(point, index) {
+                        const x = (index / (history.length - 1 || 1)) * 90 + 5;
+                        const y = 100 - ((parseFloat(point.orm) - minORM + padding) / (maxORM - minORM + 2 * padding)) * 90;
+                        return (x + '%,' + y + '%');
+                    }).join(' ') + 
+                    '" fill="none" stroke="#3b82f6" stroke-width="2" vector-effect="non-scaling-stroke"/>' +
+                '</svg>' +
+                // Y-axis labels
+                '<div class="absolute -left-12 text-xs text-slate-400" style="bottom: 90%">' + maxORM.toFixed(0) + '</div>' +
+                '<div class="absolute -left-12 text-xs text-slate-400" style="bottom: 0%">' + minORM.toFixed(0) + '</div>' +
+                // X-axis labels
+                '<div class="absolute text-xs text-slate-400" style="left: 5%; bottom: -20px">' + history[0].date.split('-')[1] + '/' + history[0].date.split('-')[2] + '</div>' +
+                (history.length > 1 ? '<div class="absolute text-xs text-slate-400" style="left: 90%; bottom: -20px; transform: translateX(-100%)">' + 
+                    history[history.length - 1].date.split('-')[1] + '/' + history[history.length - 1].date.split('-')[2] + '</div>' : '') +
+                '</div>';
+        }
+
+        function exportProgress() {
+            const exercise = document.getElementById('exerciseSelector').value;
+            if (!exercise || !progressHistory[exercise]) return;
+            
+            let csv = 'Date,1RM (kg),Week\n';
+            progressHistory[exercise].forEach(function(entry) {
+                csv += entry.date + ',' + entry.orm + ',' + entry.week + '\n';
+            });
+            
+            const blob = new Blob([csv], { type: 'text/csv' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            a.href = url;
+            a.download = exercise.replace(/ /g, '_') + '_progress.csv';
+            a.click();
+        }
+
+        function downloadBackup() {
+            const backup = {
+                version: '1.0',
+                timestamp: new Date().toISOString(),
+                userBodyweight: userBodyweight,
+                formula: formula,
+                maxLifts: maxLifts,
+                trainingPlan: trainingPlan,
+                sessionCompletions: sessionCompletions,
+                trainingWeek: trainingWeek,
+                weekCompletions: weekCompletions,
+                progressHistory: progressHistory,
+                dayAssignments: dayAssignments
+            };
+            
+            const json = JSON.stringify(backup, null, 2);
+            const blob = new Blob([json], { type: 'application/json' });
+            const url = window.URL.createObjectURL(blob);
+            const a = document.createElement('a');
+            
+            const date = new Date().toISOString().split('T')[0];
+            a.href = url;
+            a.download = 'strength_training_backup_' + date + '.json';
+            a.click();
+            
+            alert('✓ Backup downloaded! Save this file to Google Drive, Dropbox, or email it to yourself.');
+        }
+
+        function restoreBackup(input) {
+            const file = input.files[0];
+            if (!file) return;
+            
+            const reader = new FileReader();
+            reader.onload = function(e) {
+                try {
+                    const backup = JSON.parse(e.target.result);
+                    
+                    // Validate backup
+                    if (!backup.version) {
+                        alert('Invalid backup file!');
+                        return;
+                    }
+                    
+                    // Confirm restore
+                    if (!confirm('Restore data from ' + new Date(backup.timestamp).toLocaleDateString() + '? This will overwrite your current data.')) {
+                        return;
+                    }
+                    
+                    // Restore all data
+                    userBodyweight = backup.userBodyweight || 0;
+                    formula = backup.formula || 'epley';
+                    maxLifts = backup.maxLifts || {};
+                    trainingPlan = backup.trainingPlan || {};
+                    sessionCompletions = backup.sessionCompletions || {};
+                    trainingWeek = backup.trainingWeek || 1;
+                    weekCompletions = backup.weekCompletions || {};
+                    progressHistory = backup.progressHistory || {};
+                    dayAssignments = backup.dayAssignments || defaultDayAssignments;
+                    
+                    // Save to localStorage
+                    localStorage.setItem('userBodyweight', userBodyweight);
+                    localStorage.setItem('maxLifts', JSON.stringify(maxLifts));
+                    localStorage.setItem('trainingPlan', JSON.stringify(trainingPlan));
+                    localStorage.setItem('sessionCompletions', JSON.stringify(sessionCompletions));
+                    localStorage.setItem('trainingWeek', trainingWeek);
+                    localStorage.setItem('weekCompletions', JSON.stringify(weekCompletions));
+                    localStorage.setItem('progressHistory', JSON.stringify(progressHistory));
+                    localStorage.setItem('dayAssignments', JSON.stringify(dayAssignments));
+                    
+                    // Refresh UI
+                    updateWeekDisplay();
+                    renderProgressChart();
+                    renderSessions();
+                    
+                    alert('✓ Backup restored successfully!');
+                    location.reload();
+                } catch (error) {
+                    alert('Error restoring backup: ' + error.message);
+                }
+            };
+            reader.readAsText(file);
+            
+            // Reset input
+            input.value = '';
+        }
+
+        function shareApp() {
+            const url = window.location.href;
+            
+            if (navigator.share) {
+                navigator.share({
+                    title: 'Strength Training App',
+                    text: 'Check out this strength training app with automatic progression!',
+                    url: url
+                }).catch(function() {
+                    copyToClipboard(url);
+                });
+            } else {
+                copyToClipboard(url);
+            }
+        }
+
+        function copyToClipboard(text) {
+            if (navigator.clipboard) {
+                navigator.clipboard.writeText(text).then(function() {
+                    alert('✓ App link copied to clipboard! Share it with your friends.');
+                });
+            } else {
+                // Fallback
+                const textarea = document.createElement('textarea');
+                textarea.value = text;
+                textarea.style.position = 'fixed';
+                textarea.style.opacity = '0';
+                document.body.appendChild(textarea);
+                textarea.select();
+                document.execCommand('copy');
+                document.body.removeChild(textarea);
+                alert('✓ App link copied to clipboard! Share it with your friends.');
+            }
+        }
+
+        function startDeload() {
+            Object.keys(trainingPlan).forEach(function(exercise) {
+                // Only deload weighted exercises
+                const ex = exercises.find(function(e) { return e.name === exercise; });
+                if (ex && !ex.bodyweight && trainingPlan[exercise].weight !== 'Bodyweight') {
+                    const currentWeight = parseFloat(trainingPlan[exercise].weight);
+                    trainingPlan[exercise].weight = (currentWeight * 0.7).toFixed(1);
+                }
+            });
+            
+            trainingWeek = Math.ceil(trainingWeek / 4) * 4;
+            
+            localStorage.setItem('trainingPlan', JSON.stringify(trainingPlan));
+            localStorage.setItem('trainingWeek', trainingWeek);
+            
+            updateWeekDisplay();
+            renderSessions();
+            alert('✓ Deload week! Weights reduced to 70%.');
+        }
+
+        function resetWeek() {
+            if (confirm('Reset progress? This will not change your weights.')) {
+                trainingWeek = 1;
+                weekCompletions = {};
+                sessionCompletions = {};
+                localStorage.setItem('trainingWeek', trainingWeek);
+                localStorage.setItem('weekCompletions', JSON.stringify(weekCompletions));
+                localStorage.setItem('sessionCompletions', JSON.stringify(sessionCompletions));
+                updateWeekDisplay();
+                renderSessions();
+                alert('✓ Progress reset!');
+            }
+        }
+
+        function renderSessions() {
+            const allSessions = [
+                { id: 'A', title: 'Day A', label: 'CUSTOM', color: 'blue', sessionKey: 'strength1' },
+                { id: 'B', title: 'Day B', label: 'CUSTOM', color: 'green', sessionKey: 'strength2' },
+                { id: 'C', title: 'Day C', label: 'CUSTOM', color: 'purple', sessionKey: 'power' },
+                { id: 'D', title: 'Day D', label: 'CUSTOM', color: 'orange', sessionKey: 'power' }
+            ];
+            
+            // Only show the number of days selected
+            const sessions = allSessions.slice(0, selectedTrainingDays);
+
+            const container = document.getElementById('sessions');
+            
+            if (Object.keys(trainingPlan).length === 0) {
+                container.innerHTML = '<div class="col-span-3 text-center text-slate-400 py-8">Use the Quick Entry Form to generate your training plan</div>';
+                return;
+            }
+
+            container.innerHTML = sessions.map(function(session) {
+                // Get exercises assigned to this day
+                const sessionExercises = exercises.filter(function(e) {
+                    const isAssigned = dayAssignments[session.id] && dayAssignments[session.id].includes(e.name);
+                    console.log('Day ' + session.id + ': Exercise "' + e.name + '" assigned?', isAssigned);
+                    return isAssigned;
+                });
+                
+                if (sessionExercises.length === 0) {
+                    return '<div class="bg-slate-800/50 backdrop-blur rounded-lg md:rounded-xl border border-slate-700 opacity-50">' +
+                        '<div class="bg-' + session.color + '-600 text-white px-3 md:px-4 py-2 md:py-3 rounded-t-lg md:rounded-t-xl">' +
+                        '<span class="font-semibold text-sm md:text-base">' + session.title + '</span>' +
+                        '</div>' +
+                        '<div class="p-3 md:p-4 text-center text-slate-400 text-sm">' +
+                        'No exercises assigned. Use "Customize Training Days" to add exercises.' +
+                        '</div>' +
+                        '</div>';
+                }
+                
+                const completedCount = sessionCompletions[session.sessionKey] ? Object.keys(sessionCompletions[session.sessionKey]).length : 0;
+                
+                // Build the HTML for this session card
+                let html = '';
+                
+                // Card wrapper opening
+                html += '<div class="bg-slate-800/50 backdrop-blur rounded-lg md:rounded-xl border border-slate-700">';
+                
+                // Header section
+                html += '<div class="bg-' + session.color + '-600 text-white px-3 md:px-4 py-2 md:py-3 rounded-t-lg md:rounded-t-xl">';
+                html += '<div class="flex justify-between items-center mb-1">';
+                html += '<span class="font-semibold text-sm md:text-base">' + session.title + '</span>';
+                html += '<span class="text-xs bg-' + session.color + '-700 px-2 py-1 rounded">' + sessionExercises.length + ' exercises</span>';
+                html += '</div>';
+                html += '<div class="text-xs">';
+                html += '<span>' + completedCount + '/' + sessionExercises.length + ' completed</span>';
+                html += '</div>';
+                html += '</div>'; // Close header
+                
+                // Main content area
+                html += '<div class="p-3 md:p-4">';
+                
+                // Warmup Section
+                html += '<div class="mb-4 bg-yellow-900/20 rounded-lg p-3 border border-yellow-700/30">';
+                html += '<h4 class="font-semibold text-sm text-yellow-400 mb-2 flex items-center gap-2">';
+                html += '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>';
+                html += 'Warmup';
+                html += '</h4>';
+                html += '<div class="space-y-1 text-xs text-slate-300">';
+                html += warmups.strength1.map(function(w) {
+                    return '<div class="flex justify-between">' +
+                        '<span>• ' + w.name + '</span>' +
+                        '<span class="text-yellow-400">' + (w.duration || (w.sets + 'x' + w.reps)) + '</span>' +
+                        '</div>';
+                }).join('');
+                html += '</div>';
+                html += '</div>'; // Close warmup section
+                
+                // Main Exercises
+                html += '<div class="space-y-2 md:space-y-3 mb-4">';
+                html += sessionExercises.map(function(ex) {
+                    const plan = trainingPlan[ex.name];
+                    if (!plan) return '';
+                    
+                    const isChecked = sessionCompletions[session.sessionKey] && sessionCompletions[session.sessionKey][ex.name];
+                    const isBodyweight = ex.bodyweight;
+                    
+                    return '<div class="bg-slate-700/50 rounded-lg p-3 ' + (isChecked ? 'opacity-60' : '') + '">' +
+                        '<label class="flex items-start gap-3 cursor-pointer">' +
+                        '<input type="checkbox" ' + (isChecked ? 'checked' : '') + ' onchange="toggleExerciseComplete(\'' + ex.name + '\', \'' + session.sessionKey + '\', \'' + session.id + '\')" class="w-5 h-5 mt-1 rounded">' +
+                        '<div class="flex-1">' +
+                        '<div class="flex items-center justify-between mb-1">' +
+                        '<h3 class="font-semibold text-sm md:text-base">' + ex.name + '</h3>' +
+                        '</div>' +
+                        '<p class="text-xs text-slate-400">' + plan.sets + ' sets x ' + plan.reps + ' reps' + 
+                        (plan.restTime ? ' • Rest: ' + plan.restTime : '') + '</p>' +
+                        '</div>' +
+                        '<div class="text-right">' +
+                        (isBodyweight ? 
+                            '<div class="text-sm font-bold text-green-400">Bodyweight</div>' :
+                            '<div class="text-base md:text-lg font-bold">' + plan.weight + ' kg</div>' +
+                            '<div class="text-xs text-slate-400">1RM: ' + plan.orm + ' kg</div>'
+                        ) +
+                        '</div>' +
+                        '</div>' +
+                        '</label>' +
+                        '</div>';
+                }).join('');
+                html += '</div>'; // Close main exercises
+                
+                // Finisher Section
+                html += '<div class="bg-purple-900/20 rounded-lg p-3 border border-purple-700/30">';
+                html += '<h4 class="font-semibold text-sm text-purple-400 mb-2 flex items-center gap-2">';
+                html += '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path></svg>';
+                html += 'Finishers (Core/Neck/Grip)';
+                html += '</h4>';
+                html += '<div class="grid grid-cols-2 gap-2 text-xs text-slate-300">';
+                html += finishers[dayFinishers[session.id]].map(function(f) {
+                    const categoryColors = { core: 'blue', neck: 'red', grip: 'green' };
+                    const color = categoryColors[f.category];
+                    return '<div class="bg-slate-700/30 rounded p-2">' +
+                        '<div class="flex items-center gap-1 mb-1">' +
+                        '<div class="w-2 h-2 rounded-full bg-' + color + '-400"></div>' +
+                        '<span class="font-semibold">' + f.name + '</span>' +
+                        '</div>' +
+                        '<span class="text-' + color + '-400">' + (f.sets ? f.sets + 'x' : '') + (f.reps || f.duration) + '</span>' +
+                        '</div>';
+                }).join('');
+                html += '</div>';
+                html += '</div>'; // Close finishers section
+                
+                // Complete Day Button
+                html += '<div class="mt-4">';
+                html += '<button onclick="completeDayQuick(\'' + session.sessionKey + '\', \'' + session.id + '\')" ';
+                html += 'class="w-full bg-green-600 hover:bg-green-700 text-white font-bold py-3 px-4 rounded-lg transition-colors flex items-center justify-center gap-2">';
+                html += '<svg class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24">';
+                html += '<path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M9 12l2 2 4-4m6 2a9 9 0 11-18 0 9 9 0 0118 0z"></path>';
+                html += '</svg>';
+                html += 'Complete Day ' + session.id;
+                html += '</button>';
+                html += '</div>';
+                
+                // Conditioning Section
+                html += '<div class="bg-orange-900/20 rounded-lg p-3 border border-orange-700/30 mt-4">';
+                html += '<h4 class="font-semibold text-sm text-orange-400 mb-2 flex items-center gap-2">';
+                html += '<svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M13 10V3L4 14h7v7l9-11h-7z"></path></svg>';
+                html += 'Conditioning (Optional)';
+                html += '</h4>';
+                html += '<div class="space-y-2 text-xs text-slate-300">';
+                html += conditioning[session.id].map(function(c) {
+                    let details = '';
+                    if (c.type === 'steady') {
+                        details = '<span class="text-orange-400">' + c.duration + '</span>';
+                    } else if (c.type === 'intervals') {
+                        details = '<span class="text-orange-400">' + c.rounds + ' rounds: ' + c.work + ' work / ' + c.rest + ' rest</span>';
+                    } else if (c.type === 'loaded') {
+                        details = '<span class="text-orange-400">' + c.sets + ' x ' + c.distance + '</span>';
+                    }
+                    
+                    return '<div class="bg-slate-700/30 rounded p-2">' +
+                        '<div class="flex items-start justify-between gap-2 mb-1">' +
+                        '<span class="font-semibold">' + c.name + '</span>' +
+                        details +
+                        '</div>' +
+                        '<div class="text-slate-400 text-xs">' + c.description + (c.exercises ? ' (' + c.exercises + ')' : '') + (c.intensity ? ' - ' + c.intensity : '') + '</div>' +
+                        '</div>';
+                }).join('');
+                html += '</div>';
+                html += '</div>'; // Close conditioning section
+                
+                html += '</div>'; // Close main content area (p-3 md:p-4)
+                html += '</div>'; // Close card wrapper
+                
+                return html;
+            }).join('');
+        }
+
+        // Initialize
+        updateWeekDisplay();
+        renderSessions();
+        if (userBodyweight > 0) {
+            renderProgressChart();
+        }
+        if (Object.keys(maxLifts).length > 0) {
+            document.getElementById('planStatus').textContent = 'Training plan active - check boxes as you complete exercises';
+        }
+        
+        // Set the selected training days button state
+        selectTrainingDays(selectedTrainingDays);
+
+        // Check if home screen banner was dismissed
+        if (localStorage.getItem('homeScreenBannerDismissed') === 'true') {
+            document.getElementById('homeScreenBanner').style.display = 'none';
+        }
+
+        function dismissHomeScreenBanner() {
+            document.getElementById('homeScreenBanner').style.display = 'none';
+            localStorage.setItem('homeScreenBannerDismissed', 'true');
+        }
+
+        // PWA Installation
+        let deferredPrompt;
+        
+        window.addEventListener('beforeinstallprompt', function(e) {
+            e.preventDefault();
+            deferredPrompt = e;
+            
+            // Show install prompt after 3 seconds
+            setTimeout(function() {
+                const dismissed = localStorage.getItem('installPromptDismissed');
+                if (!dismissed) {
+                    document.getElementById('installPrompt').classList.remove('hidden');
+                }
+            }, 3000);
+        });
+
+        function installPWA() {
+            if (!deferredPrompt) {
+                alert('Installation not available. Try:\n\n1. Open in Chrome browser\n2. Tap menu (⋮)\n3. Select "Add to Home screen"');
+                return;
+            }
+            
+            deferredPrompt.prompt();
+            deferredPrompt.userChoice.then(function(choiceResult) {
+                if (choiceResult.outcome === 'accepted') {
+                    console.log('PWA installed');
+                }
+                deferredPrompt = null;
+                document.getElementById('installPrompt').classList.add('hidden');
+            });
+        }
+
+        function dismissInstallPrompt() {
+            document.getElementById('installPrompt').classList.add('hidden');
+            localStorage.setItem('installPromptDismissed', 'true');
+        }
+
+        window.addEventListener('appinstalled', function() {
+            console.log('PWA was installed');
+            document.getElementById('installPrompt').classList.add('hidden');
+        });
+    </script>
+</body>
+</html>
